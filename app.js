@@ -625,7 +625,7 @@ $("edForm").onsubmit = async (e) => {
   } catch (err) {
     console.error(err); if (added.length) sb.storage.from(BUCKET).remove(added);
     $("edMsg").className = "bad";
-    $("edMsg").textContent = err?.code === "PGRST204" ? "This card can't be saved until the database is updated. (Run cardhub-setup-v8.sql in Supabase.)" : "We couldn't save this card. Your details are still here, so please try again.";
+    $("edMsg").textContent = err?.code === "PGRST204" ? "This card can't be saved until the database is updated. (Run cardniche-setup-v8.sql in Supabase.)" : "We couldn't save this card. Your details are still here, so please try again.";
   } finally { $("edSave").disabled = false; if ($("edMsg").textContent === "Saving…") $("edMsg").textContent = ""; }
 };
 
