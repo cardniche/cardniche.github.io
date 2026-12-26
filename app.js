@@ -1562,6 +1562,17 @@ $("auth").onsubmit = async (e) => {
   finally { $("go").disabled = false; }
 };
 let member; // whose cards are on screen
+/* The old address sends the member's login along, so they don't have to log in again. It is only taken from the old address itself. */
+async function comeOver(from = document.referrer) {
+  const token = location.hash.startsWith("#handoff=") ? decodeURIComponent(location.hash.slice(9)) : "";
+  if (token && from.startsWith("https://cardniche.netlify.app")) {
+    const { data, error } = await sb.auth.refreshSession({ refresh_token: token }).catch((error) => ({ error }));
+    if (error?.name === "AuthRetryableFetchError") return $("landing").prepend(message("We couldn't connect. Check your signal and try again.", ["Try Again", () => location.reload()])); // the login is still in the address, so nothing is lost
+    if (data?.session) return history.replaceState(history.state, "", location.pathname + location.search);
+  }
+  if (location.hash.startsWith("#handoff=")) history.replaceState(history.state, "", location.pathname + location.search);
+  openDlg("login"); note("Card Niche has a new address. Log in once with the same email and password, and your cards will be here.");
+}
 sb.auth.onAuthStateChange((ev, s) => {
   session = s;
   $("login").hidden = $("join").hidden = !!s; $("logout").hidden = $("navMine").hidden = $("navAdd").hidden = $("navOffers").hidden = $("navNotices").hidden = $("navChat").hidden = $("navWish").hidden = !s;
@@ -1569,7 +1580,7 @@ sb.auth.onAuthStateChange((ev, s) => {
   if (ev === "PASSWORD_RECOVERY") openDlg("reset");
   if (ev === "INITIAL_SESSION" && new URLSearchParams(location.search).has("moved")) { // sent here from the old address
     const u = new URL(location.href); u.searchParams.delete("moved"); history.replaceState(history.state, "", u.pathname + u.search + u.hash);
-    if (!s) setTimeout(() => { openDlg("login"); note("Card Niche has a new address. Log in once with the same email and password, and your cards will be here."); }, 0);
+    if (!s) setTimeout(comeOver, 0); else if (location.hash.startsWith("#handoff=")) history.replaceState(history.state, "", location.pathname + location.search);
   }
   const now = s?.user?.id ?? null, changed = member !== undefined && member !== now;
   member = now;
