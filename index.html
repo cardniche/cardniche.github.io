@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Card Niche: your card inventory</title>
+<meta name="description" content="Photograph your trading cards, save where you keep them, and find them again.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#000000">
+<style>
+:root{color-scheme:dark;--ink:#e6ebf1;--soft:#9aa6b4;--line:#2c3743;--blue:#82b4f5;--wash:#1b242e;--bg:#0f151b;--panel:#161e26;--fill:#2563b8}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+button,input{font:inherit;color:inherit}
+a{color:var(--blue)}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+header{display:flex;align-items:center;gap:8px;padding:12px 20px;min-height:64px}
+.brand{background:none;border:0;padding:8px 0;font-size:20px;color:var(--ink)}
+#who{color:var(--soft);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.right{margin-left:auto;display:flex;align-items:center;gap:8px;min-width:0}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:9px 16px;min-height:44px;white-space:nowrap}
+.btn:hover{background:var(--wash)}
+.main{background:var(--fill);border-color:var(--fill);color:#fff}
+.main:hover{background:#2f72cc}
+.btn:disabled{opacity:.6;cursor:default}
+.text{border:0;background:none;color:var(--blue);padding:9px 6px;min-height:44px;text-decoration:underline}
+main{max-width:920px;margin:0 auto;padding:0 20px 64px}
+#top{max-width:620px;margin:0 auto}
+.home #top{padding-top:16vh}
+h1{font-size:34px;font-weight:400;text-align:center;margin:0 0 28px;line-height:1.2}
+.results h1{display:none}
+form.search{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+form.search:focus-within{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+form.search input{background:none;flex:1;min-width:0;border:0;outline:0;padding:14px 16px}
+form.search button{border:0;background:none;color:var(--blue);padding:0 18px}
+.pick{display:flex;gap:10px;justify-content:center;margin-top:16px}
+.pick .btn{flex:1;max-width:220px}
+#status{margin:24px auto 0;max-width:620px}
+#status:empty{display:none}
+section{margin-top:36px}
+section h3{font-size:18px;font-weight:500;margin:0 0 12px}
+.links{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0 24px;margin:0;padding:0;list-style:none}
+.links a{display:block;padding:11px 0;border-bottom:1px solid var(--line);text-decoration:none}
+.links a:hover{text-decoration:underline}
+.prices{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:24px 20px}
+.prices a{text-decoration:none;color:inherit;font-size:14px;line-height:1.4}
+.prices img{width:100%;aspect-ratio:5/7;object-fit:contain;display:block;margin-bottom:8px}
+.prices b{display:block;font-size:18px;font-weight:500}
+.prices span{color:var(--soft);display:block}
+.note{font-size:14px;color:var(--soft);margin:10px 0 0}
+dialog{border:0;border-radius:14px;padding:28px;width:min(420px,calc(100vw - 32px));color:var(--ink);background:var(--panel)}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+dialog h2{margin:0 0 6px;font-size:22px;font-weight:500}
+dialog label{display:block;margin-top:14px}
+dialog input[type=email],dialog input[type=password]{width:100%;border:1px solid #5d6b7a;background:var(--bg);border-radius:8px;padding:11px 12px;margin-top:4px}
+dialog .check{display:flex;gap:10px;align-items:flex-start}
+dialog .check input{margin-top:5px;flex:none}
+dialog fieldset{border:0;padding:0;margin:14px 0 0}
+dialog .main{width:100%;margin-top:20px}
+#msg{margin:14px 0 0}
+#msg:empty{display:none}
+.bad{color:#ff9d94}
+.foot{display:flex;justify-content:space-between;margin-top:6px}
+#cardDlg img{max-width:100%;max-height:320px;display:block;margin:0 auto 16px;border-radius:8px}
+#cardDlg form{margin-top:16px}
+textarea{width:100%;border:1px solid #5d6b7a;background:var(--bg);color:inherit;font:inherit;border-radius:8px;padding:11px 12px;margin-top:4px;resize:vertical}
+.offer{padding:20px 0;border-bottom:1px solid var(--line)}
+.offer h3,#adminBox h3{margin:0}
+#adminBox h3{margin-top:32px}
+.msgs{list-style:none;margin:12px 0;padding:0}
+.msgs li{padding:6px 0;overflow-wrap:anywhere;white-space:pre-wrap}
+.msgs b{font-weight:600}
+.msgs span{color:var(--soft);font-size:13px}
+.reply{display:flex;gap:10px;align-items:flex-end}
+.reply textarea{flex:1;margin:0}
+.field{flex:1;min-width:0;border:1px solid #5d6b7a;background:var(--bg);border-radius:8px;padding:10px 12px}
+.notice{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:14px 0;overflow-wrap:anywhere}
+.notice span{display:block;color:var(--soft);font-size:14px}
+.notice.new{font-weight:600}
+.gap{margin:36px 0 4px}
+.want{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+#wantForm{margin-top:16px}
+.acts .btn{margin:8px 0}
+.page{font-size:24px;font-weight:500;margin:0}
+.item{display:flex;gap:18px;padding:20px 0;border-bottom:1px solid var(--line)}
+.item>img,.item>.blank{width:96px;height:134px;object-fit:contain;border-radius:6px;flex:none}
+.item>.blank{background:var(--wash)}
+.item>div:last-child{min-width:0;flex:1}
+.item h3{margin:0;overflow-wrap:anywhere}
+.item p{margin:2px 0;color:var(--soft)}
+.item p.worth{color:var(--ink);font-size:18px}
+.acts{display:flex;flex-wrap:wrap;gap:0 14px}
+.acts .text{padding:9px 0}
+.vbox:not(:empty){margin-top:12px;overflow-wrap:anywhere}
+#saveBox:not(:empty){margin-top:20px}
+#marketMore{margin-top:24px}
+dialog input[type=number]{width:100%;border:1px solid #5d6b7a;background:var(--bg);border-radius:8px;padding:11px 12px;margin-top:4px}
+#listMsg:empty{display:none}
+#listName{margin:0;color:var(--soft)}
+.facts{margin:0;padding-left:20px}
+.facts li{margin:0 0 8px}
+.facts b{font-weight:600}
+.cite{display:inline-block;margin-left:4px;padding:0 6px;border-radius:6px;background:var(--wash);font-size:12px;line-height:1.6;text-decoration:none}
+.sources{margin-top:16px;font-size:14px}
+.sources summary{cursor:pointer;padding:10px 0;color:var(--blue)}
+.sources ol{margin:0;padding-left:24px}
+.sheet{display:grid;grid-template-columns:260px minmax(0,1fr);gap:32px;margin-top:32px;align-items:start}
+#pic img{width:100%;max-height:420px;object-fit:contain;display:block;border-radius:8px}
+.blankcard{aspect-ratio:5/7;border:1px solid var(--line);border-radius:12px;background:var(--panel);display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--soft);overflow-wrap:anywhere}
+#saveBox .btn,#lensBox .btn,#wantBox .btn{width:100%;margin-top:12px;white-space:normal}
+#name{font-size:26px;font-weight:500;line-height:1.25;margin:0;overflow-wrap:anywhere}
+#sub{margin:6px 0 0;color:var(--soft)}
+#wait:not(:empty){margin-top:20px}
+#table{margin:20px 0 0}
+.row{display:grid;grid-template-columns:170px minmax(0,1fr);gap:16px;padding:10px 0;border-top:1px solid var(--line)}
+.row dt{color:var(--soft)}
+.row dd{margin:0;overflow-wrap:anywhere}
+.big{font-size:20px}
+.unsure{font-size:13px;color:var(--soft);font-style:italic}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:9px 16px 9px 0;border-top:1px solid var(--line);vertical-align:top}
+th{color:var(--soft);font-weight:400;border-top:0;font-size:14px}
+.wait{color:var(--soft)}
+@media(max-width:560px){header{padding:8px 16px}main{padding:0 16px 48px}h1{font-size:27px}.home #top{padding-top:10vh}.links{grid-template-columns:1fr 1fr}#who{display:none}header{flex-wrap:wrap}.sheet{grid-template-columns:1fr;gap:20px}#pic{max-width:220px;margin:0 auto}#picNote{text-align:center}.row{grid-template-columns:120px minmax(0,1fr);gap:12px}.right{flex-wrap:wrap;justify-content:flex-end;gap:4px 12px}.item{gap:14px}.item>img,.item>.blank{width:76px;height:106px}}
+.btn.main{background:var(--fill)}.btn.main:hover{background:#2f72cc}
+h1{text-align:left;margin:6vh 0 12px}
+header{flex-wrap:wrap}
+#who:not(:empty){display:block;flex-basis:100%;white-space:normal;overflow-wrap:anywhere}
+nav{flex-basis:100%;display:flex;flex-wrap:wrap;gap:0 16px;border-bottom:1px solid var(--line)}
+#top{margin:16px 0 0;max-width:none}
+#haveBox:not(:empty){margin-top:16px;padding:12px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+#haveBox h3{margin:0;font-size:16px;font-weight:500}
+#haveBox p{margin:4px 0 0}
+#landing p{max-width:560px;margin:0 0 24px;color:var(--soft)}
+#mine,#editor{margin-top:20px}
+.find{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 0}
+.find .field{grid-column:1/-1}
+.find select{width:100%;text-overflow:ellipsis}
+#mineTotal{margin:12px 0 0;font-size:20px;font-weight:600}
+#mineTotal:empty{display:none}
+#dupBox:not(:empty){margin-top:20px;padding:12px 16px 4px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.grid select.field{width:100%}
+.sidesPick{border:0;padding:0;margin:16px 0}
+.sidesPick .check,#stackList .check,#shareBox .check{display:flex;gap:10px;align-items:center;min-height:44px}
+#stackList .item>img{object-fit:contain}
+#shareBox .reply .field{flex:1;min-width:0}
+select,.field{font:inherit;color:inherit;min-height:46px}
+select{min-width:0;border:1px solid #5d6b7a;background:var(--bg);border-radius:8px;padding:10px 12px}
+.titlebar{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.item .place{color:var(--ink)}
+.item .place b{font-size:18px;font-weight:600}
+.item .desc{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+.item p b{color:var(--ink);font-weight:500}
+.thumb{background:none;border:0;padding:0;width:96px;height:134px;flex:none}
+.thumb img{width:100%;height:100%;object-fit:contain;border-radius:6px;background:var(--wash)}
+#mineMore{margin-top:20px}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:520px;margin-top:20px}
+.sides h3{margin:0 0 8px;font-size:16px;font-weight:500}
+.shot{aspect-ratio:5/7;border:1px solid var(--line);border-radius:10px;background:var(--panel);display:flex;align-items:center;justify-content:center;color:var(--soft);overflow:hidden}
+.shot img{width:100%;height:100%;object-fit:contain}
+.sides .btn{width:100%;margin-top:8px;white-space:normal}
+#read{margin-top:20px}
+#readMsg:empty,#edMsg:empty,#lensNote:empty{display:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px;margin-top:24px}
+.grid label{display:block}
+.grid .wide{grid-column:1/-1}
+.grid .field{display:block;width:100%;margin-top:4px}
+.done{display:flex;gap:10px;margin-top:24px}
+.passbox{position:relative;margin-top:4px}
+.passbox #pass{width:100%;border:1px solid #5d6b7a;background:var(--bg);border-radius:8px;padding:11px 50px 11px 12px;margin:0}
+#eye{position:absolute;right:0;top:0;height:100%;width:46px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:var(--soft)}
+#eye:hover{color:var(--ink)}
+#eye[aria-pressed=true] #eyeOff{display:none}
+input::-ms-reveal{display:none}
+.notice{white-space:pre-wrap}
+.prose{max-width:680px}
+.prose h3{margin:28px 0 8px;font-size:18px;font-weight:600}
+.prose ul{margin:0;padding-left:20px}
+.prose li{margin:6px 0}
+.prose .check{display:flex;gap:10px;align-items:center;min-height:44px}
+.privacybox{margin-top:16px;padding:12px 16px;border:1px solid var(--line);border-radius:10px}
+.privacybox h3{margin:0;font-size:16px;font-weight:600}
+.privacybox p{margin:6px 0 0;font-size:15px;color:var(--soft)}
+footer{display:flex;gap:20px;max-width:920px;margin:0 auto;padding:24px 20px 32px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chatlog{max-height:50vh;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:4px 16px}
+.chatlog li{border-bottom:1px solid var(--line);padding:10px 0}
+.chatlog li:last-child{border-bottom:0}
+.said{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;white-space:normal}
+.said .text{font-size:14px;padding:6px 0}
+.said .who{font-size:16px;font-weight:600}
+#wantBox{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+#chatBox .bad:empty{display:none}
+#photoDlg{width:min(720px,calc(100vw - 32px))}
+#photoBox{display:flex;flex-wrap:wrap;gap:16px}
+figure{margin:0;flex:1 1 240px}
+figure img{width:100%;max-height:70vh;object-fit:contain;display:block;border-radius:8px}
+figcaption{color:var(--soft);margin-top:4px}
+@media(max-width:560px){.sides{gap:12px}.grid{grid-template-columns:1fr 1fr;gap:14px 12px}.thumb{width:76px;height:106px}.find{grid-template-columns:repeat(2,minmax(0,1fr))}header .right{flex-wrap:nowrap;gap:12px}nav{gap:0 14px}nav .text{padding:9px 0;font-size:15px}header .right .text{white-space:nowrap;font-size:15px}.done .btn{flex:1}header .right .text{padding:9px 2px}}
+/* Easy reading: larger, bolder text and stronger contrast on the dark background. Nothing is smaller than about 16px. */
+:root{--ink:#f6f9fc;--soft:#c6d0db;--blue:#a3cbff;--line:#3b4957}
+html{font-size:112.5%}
+body{font-family:-apple-system,"Segoe UI Variable Text","Segoe UI",Roboto,system-ui,Arial,sans-serif;font-size:1rem;font-weight:500;line-height:1.55}
+main{max-width:1100px}
+header{padding-left:max(20px,calc((100% - 1060px)/2));padding-right:max(20px,calc((100% - 1060px)/2))}
+footer{max-width:1100px}
+.brand{font-size:1.5rem;font-weight:700}
+h1{font-size:2.3rem;font-weight:700}
+.page,#name,dialog h2{font-size:1.65rem;font-weight:700}
+section h3,.prose h3,.sides h3,.item h3,.offer h3,#haveBox h3,.privacybox h3{font-size:1.15rem;font-weight:700}
+#mineTotal,.big,.item p.worth{font-size:1.2rem;font-weight:700}
+.btn,form.search button,nav .text{font-weight:600}
+.btn{padding:10px 18px;min-height:48px;border-color:#5d6b7a}
+.btn.main{border-color:var(--fill)}
+.text{font-weight:600;text-underline-offset:3px}
+#who,.note,.msgs span,.notice span,.unsure,.sources,.cite,th,.privacybox p,.said .text{font-size:.92rem}
+.prices a{font-size:1rem}.prices b,.item .place b,.said .who{font-size:1.1rem;font-weight:700}
+.msgs b,.facts b,.item p b,.notice.new{font-weight:700}
+.grid label,dialog label:not(.check){font-weight:600}
+.field,select,textarea,dialog input{font-weight:500}
+input::placeholder,textarea::placeholder{color:#a9b5c2;opacity:1}
+input[type=radio],input[type=checkbox]{width:20px;height:20px;flex:none}
+.thumb,.item>img,.item>.blank{width:120px;height:168px}
+@media(max-width:560px){h1{font-size:1.75rem}.page,#name,dialog h2{font-size:1.45rem}nav .text,header .right .text{font-size:1rem}.thumb,.item>img,.item>.blank{width:84px;height:118px}.btn{padding:10px 14px}}
+@media(max-width:480px){.find{grid-template-columns:1fr 1fr}.pick .btn{white-space:normal}}
+/* The look: quiet dark panels, blue for things to press, gold only for money. */
+:root{--bg:#0e141b;--panel:#18212b;--wash:#22303e;--gold:#ffd27a}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{width:38px;height:38px;flex:none}
+nav{gap:4px;border-bottom:0;padding:6px;margin-top:6px;border-radius:14px;background:var(--panel)}
+nav .text,header .right .text{text-decoration:none;color:var(--ink);padding:9px 14px;border-radius:10px}
+nav .text:hover,header .right .text:hover{background:var(--wash)}
+nav .text[aria-current=page]{background:var(--fill);color:#fff}
+.btn,.field,select,textarea,.passbox #pass,dialog input[type]:not([type=radio]):not([type=checkbox]){border-radius:12px}
+form.search,.shot,.chatlog,.privacybox,#haveBox:not(:empty),#dupBox:not(:empty){border-radius:16px}
+form.search{border-color:#5d6b7a}
+dialog{border:1px solid var(--line);border-radius:20px}
+.item{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px;gap:22px}
+#mineList{margin-top:20px}
+.thumb,.item>img,.item>.blank{border-radius:10px}
+.item h3{font-size:1.3rem;line-height:1.3}
+.item p.worth{color:var(--gold);font-size:1.25rem;margin-top:6px}
+#mineTotal b,#cardBox .worth b{color:var(--gold)}
+.acts{gap:8px;margin-top:4px}
+.acts .text{text-decoration:none;color:var(--ink);background:var(--wash);border-radius:10px;padding:8px 14px}
+.acts .text:hover{background:#2d3e50}
+.item .acts{margin-top:14px}
+.acts .btn{margin:0}
+.moreacts{display:contents}
+.moreacts summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center}
+.moreacts summary::-webkit-details-marker{display:none}
+.moreacts summary::after{content:"";width:8px;height:8px;margin-left:10px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.moreacts[open] summary::after{transform:translateY(2px) rotate(225deg)}
+.offer{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px}
+.prices>a{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px}
+.prices>a:hover{border-color:var(--blue)}
+.prices b{color:var(--gold)}
+.prices{grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:16px;margin-top:20px}
+@media(max-width:560px){.prices{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.prices>a{overflow-wrap:anywhere}}
+#landing{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:40px;align-items:center;padding:28px 0}
+#landing:not([hidden]) h1{margin:0 0 16px;font-size:clamp(1.9rem,4.4vw,3rem);line-height:1.12;letter-spacing:-.015em;text-wrap:balance}
+#landing p{font-size:1.1rem}
+#landing svg{width:100%;max-width:400px;justify-self:center;height:auto}
+footer{padding:0 20px 32px}footer::before{content:"";position:absolute;left:20px;right:20px;top:0;border-top:1px solid var(--line)}footer{position:relative;padding-top:20px}footer .text{padding-left:0}
+.want{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 16px;margin-top:12px;flex-wrap:wrap}.want>div:first-child{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
+dialog .acts{margin-top:14px}
+@media(max-width:760px){#landing{grid-template-columns:1fr;gap:20px;padding:12px 0}#landing svg{max-width:230px;grid-row:1}}
+@media(max-width:560px){nav{gap:2px}nav .text{padding:9px 11px}header .right .text{padding:9px 11px}.item{padding:14px;gap:14px}.item h3{font-size:1.15rem}.acts .text{padding:8px 12px}}
+/* Card Niche logo */
+.brand svg{width:auto;height:50px}.brand .small{display:none}
+#landing svg{max-width:500px;filter:drop-shadow(0 0 60px rgba(53,220,200,.22))}
+@media(max-width:560px){.brand{padding:2px 0}.brand .big{display:none}.brand .small{display:block;height:68px}}
+@media(max-width:760px){#landing svg{max-width:310px}}
+/* Turquoise from the logo: links, headline, page titles, the page you're on. Blue stays for buttons, gold for money. */
+:root{--teal:#35dcc8;--blue:#5fe6d6}
+.pop{color:var(--teal)}
+nav .text[aria-current=page]{background:var(--teal);color:#062421}
+.page::after{content:"";display:block;width:52px;height:5px;margin-top:6px;border-radius:3px;background:var(--teal)}
+form.search{border-color:#2c8d84}
+.item:hover,.offer:hover{border-color:#2c8d84}
+.item .place b{color:var(--teal)}
+body{background:radial-gradient(900px 480px at 85% -80px,rgba(53,220,200,.13),transparent 70%),radial-gradient(800px 460px at 0 -60px,rgba(37,99,184,.26),transparent 70%),var(--bg);background-repeat:no-repeat}
+.btn.main{background:linear-gradient(180deg,#2f74cf,#2159a8);box-shadow:0 4px 18px rgba(37,99,184,.4)}
+.btn{transition:transform .15s,border-color .15s,box-shadow .15s}.btn:hover{transform:translateY(-2px);border-color:var(--teal)}
+@media(prefers-reduced-motion:reduce){.btn{transition:none}.btn:hover{transform:none}}
+/* True black background */
+:root{--bg:#000;--panel:#10151b;--wash:#1c2630;--line:#33404d}
+body{background:radial-gradient(800px 380px at 85% -120px,rgba(53,220,200,.12),transparent 70%),radial-gradient(700px 360px at 0 -120px,rgba(37,99,184,.22),transparent 70%),#000;background-repeat:no-repeat}
+/* Sets page */
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-top:10px;min-height:56px;color:var(--ink);font:inherit;cursor:pointer}
+.setrow b{font-weight:700;overflow-wrap:anywhere}.setrow span{color:var(--soft);flex:none;max-width:45%;text-align:right}.setrow:hover{border-color:var(--teal)}
+#setGameRow{display:block;margin:16px 0 14px;font-weight:600}#setGameRow[hidden]{display:none}#setGame{display:block;width:100%;max-width:420px;margin-top:4px}
+.settitle{font-size:1.45rem!important;margin:10px 0 4px}
+.setbar{height:12px;border-radius:6px;background:var(--wash);overflow:hidden;margin:8px 0 18px}.setbar div{height:100%;background:var(--teal)}
+.setfind{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,260px);gap:10px;margin:14px 0}
+.setcard{display:flex;gap:16px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:10px}.setcard.mine{border-color:var(--teal)}
+.setcard img{width:76px;height:106px;object-fit:contain;flex:none;border-radius:6px;background:var(--wash)}.setcard>div{min-width:0;overflow-wrap:anywhere}.setcard b{font-size:1.1rem;font-weight:700}.setcard p{margin:2px 0 0;color:var(--soft)}.setcard .acts{margin-top:10px}
+.setcard .havecard,.havecard{color:var(--teal);font-weight:700}
+@media(max-width:560px){.setfind{grid-template-columns:1fr}}
+/* Each menu item is its own button */
+nav{gap:10px;padding:0;background:none;border-radius:0;margin-top:10px}
+nav .text{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 16px}
+nav .text:hover{border-color:var(--teal)}
+nav .text[aria-current=page]{border-color:var(--teal)}
+@media(max-width:560px){nav{gap:8px}nav .text{padding:9px 13px}}
+/* What are you adding */
+.grid label[hidden]{display:none}
+/* Search box with camera and gallery inside it */
+#web{align-items:center;gap:6px;padding:7px;min-height:62px}
+#web input{padding:10px 8px 10px 12px;font-size:1.1rem}
+#web .ico{flex:none;display:grid;place-items:center;width:46px;height:46px;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--wash);color:var(--teal)}
+#web .ico:hover{border-color:var(--teal)}
+#web .ico svg{width:25px;height:25px}
+#web .go{background:var(--teal);border-color:var(--teal);color:#062421}
+@media(max-width:560px){#web{gap:5px;padding:6px}#web input{padding:10px 2px 10px 8px;font-size:1rem}#web .ico{width:44px;height:44px}}
+/* One logo everywhere: CARD on top of NICHE */
+.brand svg.small{display:block!important;width:auto!important;height:84px!important}
+@media(min-width:800px){.brand svg.small{height:104px!important}}
+</style>
+</head>
+<body>
+<header>
+  <button class="brand" id="brand" aria-label="Card Niche"><svg class="small" viewBox="-52 -72 630 460" aria-hidden="true"><use href="#logoStack"/></svg></button>
+  <div class="right">
+    <button class="btn" id="login">Log In</button>
+    <button class="btn main" id="join">Join Free</button>
+    <button class="text" id="logout" hidden>Log Out</button>
+  </div>
+  <div id="who"></div>
+  <nav>
+    <button class="text" id="navMine" hidden>My Cards</button>
+    <button class="text" id="navAdd" hidden>Add a Card</button>
+    <button class="text" id="navWish" hidden>Wishlist</button>
+    <button class="text" id="navMarket">Market</button>
+    <button class="text" id="navOffers" hidden>Offers</button>
+    <button class="text" id="navChat" hidden>Chat</button>
+    <button class="text" id="navNotices" hidden>Notifications</button>
+    <button class="text" id="navAdmin" hidden>Admin</button>
+  </nav>
+</header>
+<main>
+  <div id="top" hidden>
+    <form class="search" id="web" role="search"><input id="webq" type="search" aria-label="Search any card" placeholder="Search online" autocomplete="off" enterkeyhint="search"><button type="button" class="ico" id="snapCamBtn" aria-label="Search by taking a photo" title="Take a photo"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button type="button" class="ico" id="snapGalBtn" aria-label="Search with a photo from your gallery" title="Choose from gallery"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5L6 20"/></svg></button><button class="ico go" aria-label="Search" title="Search"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg></button></form>
+    
+    <input id="snapCam" type="file" accept="image/*" capture="environment" hidden><input id="snapGal" type="file" accept="image/*" hidden>
+    <div id="status" role="status"></div>
+  </div>
+  <div id="landing" hidden><div>
+    <h1>Know what cards you have and <span class="pop">where they are</span></h1>
+    <p>Take a photo of the front and back. Card Niche fills in the card's details, you say where you're keeping it, and it's saved to your inventory.</p>
+    <button class="btn main" id="landJoin">Join Free</button> <button class="btn" id="landLogin">Log In</button></div>
+    <svg viewBox="-52 -72 630 460" role="img" aria-label="Card Niche"><g id="logoStack" transform="skewY(-3) translate(0 14)"><defs><g id="lss"><g id="lsa"><path d="M74 24A42 50 0 1 0 74 76" transform="translate(94 4) rotate(-6 38 50) scale(1)"/><path d="M4 100L38 0L72 100M18 68H58" transform="translate(204 10) rotate(4 38 50) scale(0.96)"/><path d="M6 100V0H38A28 28 0 0 1 38 56H6M40 56L70 100" transform="translate(308 2) rotate(-4 38 50) scale(0.98)"/><path d="M6 0V100H26A50 50 0 0 0 26 0Z" transform="translate(412 -10) rotate(5 38 50) scale(1.04)"/></g><g id="lsb"><path d="M6 100V0L74 100V0" transform="translate(30 150) rotate(-5 38 50) scale(1.42)"/><path d="M6 0V100" transform="translate(182 176) rotate(5 38 50) scale(1.06)"/><path d="M74 24A42 50 0 1 0 74 76" transform="translate(226 164) rotate(-6 38 50) scale(1.1)"/><path d="M6 0V100M68 0V100M6 50H68" transform="translate(338 152) rotate(5 38 50) scale(1.14)"/><path d="M62 0H6V100H62M6 50H54" transform="translate(454 138) rotate(-5 38 50) scale(1.2)"/></g></g></defs><g fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#1f5fd0" stroke-width="54"><use href="#lss" x="-22.4" y="24"/><use href="#lss" x="-21" y="22.5"/><use href="#lss" x="-19.6" y="21"/><use href="#lss" x="-18.2" y="19.5"/><use href="#lss" x="-16.8" y="18"/><use href="#lss" x="-15.4" y="16.5"/><use href="#lss" x="-14" y="15"/><use href="#lss" x="-12.6" y="13.5"/><use href="#lss" x="-11.2" y="12"/><use href="#lss" x="-9.8" y="10.5"/><use href="#lss" x="-8.4" y="9"/><use href="#lss" x="-7" y="7.5"/><use href="#lss" x="-5.6" y="6"/><use href="#lss" x="-4.2" y="4.5"/><use href="#lss" x="-2.8" y="3"/><use href="#lss" x="-1.4" y="1.5"/></g><use href="#lss" stroke="#4a97ff" stroke-width="54"/><g fill="#000" stroke="#000"><use href="#lss" stroke-width="43"/><path d="M6 0V100H70L40 56Z" transform="translate(308 2) rotate(-4 38 50) scale(0.98)"/><path d="M6 0V100H68V0Z" transform="translate(338 152) rotate(5 38 50) scale(1.14)"/><path stroke="none" d="M140 100L245 100L345 95L440 85L475 145L345 160L265 175L185 185L132 150Z"/></g><g stroke="#7f9cc4" stroke-width="25"><use href="#lsa" x="-5" y="5.5"/><use href="#lsa" x="-4" y="4.4"/><use href="#lsa" x="-3" y="3.3"/><use href="#lsa" x="-2" y="2.2"/><use href="#lsa" x="-1" y="1.1"/></g><g stroke="#0f8578" stroke-width="25"><use href="#lsb" x="-5" y="5.5"/><use href="#lsb" x="-4" y="4.4"/><use href="#lsb" x="-3" y="3.3"/><use href="#lsb" x="-2" y="2.2"/><use href="#lsb" x="-1" y="1.1"/></g><use href="#lsa" stroke="#fff" stroke-width="25"/><use href="#lsb" stroke="#35dcc8" stroke-width="25"/><use href="#lsb" stroke="#fff" stroke-width="7"/></g></g></svg>
+  </div>
+  <section id="mine" hidden>
+    <div class="titlebar"><h2 class="page">My Cards</h2><button class="btn main" id="addTop">Add a Card</button></div>
+    <p id="mineTotal"></p><p class="note" id="mineNote" role="status"></p>
+    <form class="find" id="find" role="search">
+      <input id="q" class="field" type="search" aria-label="Find in My Cards" placeholder="Find in My Cards" autocomplete="off" enterkeyhint="search">
+      <select id="place" aria-label="Location"></select><select id="game" aria-label="Sport or game"></select><select id="setPick" aria-label="Set"></select>
+      <select id="sort" aria-label="Sort by"><option value="">Newest first</option><option value="name">Name</option><option value="high">Highest value</option><option value="low">Lowest value</option><option value="year">Oldest year</option></select>
+    </form>
+    <button class="text" id="rePlace" hidden>Rename This Location</button>
+    <div id="mineList"></div><div id="mineMore"></div>
+    <div class="acts" style="margin-top:16px"><button class="text" id="toSold">Sold Cards</button><button class="text" id="toShare">Share Collection</button><button class="text" id="saveSheet" hidden>Download Spreadsheet</button></div>
+  </section>
+  <section id="editor" hidden>
+    <div class="titlebar"><h2 class="page" id="edTitle"></h2><button class="btn" id="toStack">Add a Stack</button></div>
+    <div id="edSaved" role="status" style="margin-top:16px"></div>
+    <form id="edForm" autocomplete="off" hidden>
+      <div class="sides">
+        <div><h3>Front</h3><div class="shot" id="frontPic"></div><button type="button" class="btn main" id="frontCamBtn">Take Photo</button><button type="button" class="btn" id="frontGalBtn">Choose Photo</button><button type="button" class="text" id="frontRemove">Remove</button>
+          <input id="frontCam" type="file" accept="image/*" capture="environment" hidden><input id="frontGal" type="file" accept="image/*" hidden></div>
+        <div><h3>Back</h3><div class="shot" id="backPic"></div><button type="button" class="btn main" id="backCamBtn">Take Photo</button><button type="button" class="btn" id="backGalBtn">Choose Photo</button><button type="button" class="text" id="backRemove">Remove</button>
+          <input id="backCam" type="file" accept="image/*" capture="environment" hidden><input id="backGal" type="file" accept="image/*" hidden></div>
+      </div>
+      <button type="button" class="btn main" id="read">Fill In Details From Photos</button> <button type="button" class="text" id="lens">Match Photo on Google</button>
+      <p id="readMsg" role="status"></p><p class="note" id="lensNote"></p>
+      <p class="note" id="readNote">Reading starts by itself once both photos are in. Photos are read by Google's AI service, which may use them to improve Google's products. You can also type the details in yourself.</p>
+      <div class="grid">
+        <label class="wide">What are you adding?<select class="field" id="fKind"><option value="">Single card</option><option value="set">Complete set</option><option value="sealedset">Complete set, never opened</option><option value="sealed">Unopened box or pack</option><option value="lot">Group of cards</option></select></label>
+        <label class="wide">Location<input class="field" id="fPlace" list="places" maxlength="120" placeholder="For example, J3"></label>
+        <label class="wide"><span id="nameText">Player or character</span><input class="field" id="fName" maxlength="200" required></label>
+        <label>Year<input class="field" id="fYear" maxlength="40"></label>
+        <label id="numberRow">Card number<input class="field" id="fNumber" maxlength="60"></label>
+        <label>Brand<input class="field" id="fBrand" maxlength="100"></label>
+        <label>Set<input class="field" id="fSet" maxlength="150"></label>
+        <label>Sport or game<input class="field" id="fSport" maxlength="60"></label>
+        <label id="countRow" hidden>How many cards are in it?<input class="field" id="fCount" type="number" min="1" max="999999" step="1" inputmode="numeric" placeholder="If you know"></label>
+        <label id="gradeRow">Grade<input class="field" id="fGrade" maxlength="60" placeholder="If graded"></label>
+        <label>Quantity<input class="field" id="fQty" type="number" min="1" max="9999" step="1" inputmode="numeric" required></label>
+        <label>What you paid (each)<input class="field" id="fPaid" type="number" min="0" max="9999999" step="0.01" inputmode="decimal"></label>
+        <label id="condRow">Condition<select class="field" id="fCond"><option value="">Not set</option><option>Mint</option><option>Near mint</option><option>Excellent</option><option>Good</option><option>Played</option><option>Poor</option></select></label>
+        <label class="wide">Other details<textarea id="fNotes" rows="2" maxlength="1000"></textarea></label>
+        <label class="wide">Your description<textarea id="fDesc" rows="3" maxlength="2000"></textarea></label>
+        <label>Date entered<input class="field" id="fDate" type="date" required></label>
+      </div>
+      <datalist id="places"></datalist>
+      <div id="dupBox" role="status"></div><p id="edMsg" role="alert"></p>
+      <div class="done"><button class="btn main" id="edSave">Save Card</button><button type="button" class="btn" id="edCancel">Cancel</button></div>
+    </form>
+  </section>
+  <section id="sets" hidden><h2 class="page">Look up a set</h2><p class="note">Look up any set: how many cards came in it, which cards they are, and which ones you have.</p><label id="setGameRow">Game or sport<select id="setGame"><option value="pokemon">Pokémon</option><option value="magic">Magic: The Gathering</option><option value="yugioh">Yu-Gi-Oh!</option><option value="sports">Sports cards</option></select></label><div id="setsBox"></div></section>
+  <section id="market" hidden><h2 class="page">Market</h2><p class="note">Single cards, complete sets and unopened boxes that members have listed, all in one place. Buyers and sellers agree on payment and shipping themselves, so use a payment method with buyer protection.</p><button class="btn" id="navSets" style="margin:12px 0 4px">Look Up a Set</button><div class="prices" id="marketList"></div><div id="marketMore"></div></section>
+  <section id="offers" hidden><h2 class="page">Offers</h2><p class="note">Card Niche doesn't handle payment or shipping. Use a payment method with buyer protection, and never share passwords or codes.</p><div id="offerList"></div></section>
+  <section id="chat" hidden><h2 class="page">Chat</h2><div id="chatBox"></div></section>
+  <section id="notices" hidden><h2 class="page">Notifications</h2><div id="noticeList"></div><button class="btn" id="toWish" style="margin-top:20px">View Wishlist</button></section>
+  <section id="wish" hidden><h2 class="page">Wishlist</h2><p class="note">Cards you want. We'll notify you when a matching card is listed on the Market.</p><div id="wantList" style="margin:12px 0 20px"></div>
+    <form id="wantForm" class="reply"><input id="wantText" class="field" maxlength="200" required aria-label="Card you want" placeholder="For example, 1989 Ken Griffey Jr"><button class="btn">Add</button></form><p class="bad" id="wantMsg" role="alert"></p></section>
+  <section id="admin" hidden><h2 class="page">Admin</h2><div id="adminBox"></div></section>
+  <section id="stack" hidden><div class="titlebar"><h2 class="page">Add a stack</h2><button class="btn" id="toOne">Add One Card</button></div>
+    <div id="stackMsg" role="status" style="margin-top:12px"></div>
+    <form id="stackForm">
+      <p class="note">Photograph up to 50 cards. Each one is read for you, then you check the names and save them together.</p>
+      <fieldset class="sidesPick"><legend>Photos for each card</legend>
+        <label class="check"><input type="radio" name="sides" value="1" checked><span>Front only</span></label>
+        <label class="check"><input type="radio" name="sides" value="2"><span>Front, then back</span></label></fieldset>
+      <label style="display:block">Location for all of them<input class="field" id="stackPlace" list="places" maxlength="120" placeholder="For example, J3" style="display:block;width:100%;max-width:520px;margin-top:4px"></label>
+      <div class="acts" style="margin-top:16px"><button type="button" class="btn main" id="stackCamBtn">Take Photo</button><button type="button" class="btn" id="stackGalBtn">Choose Photos</button></div>
+      <input id="stackCam" type="file" accept="image/*" capture="environment" hidden><input id="stackGal" type="file" accept="image/*" multiple hidden>
+      <p class="note" id="stackNote" role="status"></p><div id="stackList"></div>
+      <button class="btn main" id="stackSave" style="margin-top:20px" hidden>Save Cards</button>
+    </form></section>
+  <section id="sold" hidden><h2 class="page">Sold cards</h2><p class="note">Cards you've sold or traded. Only you can see this.</p><div id="soldList" style="margin-top:16px"></div></section>
+  <section id="share" hidden><h2 class="page">Share collection</h2><p class="note">People with your link see each card's front photo, details, condition and quantity. They never see your email, locations, descriptions or what you paid.</p><div id="shareBox" style="margin-top:16px;max-width:560px"></div></section>
+  <section id="shared" hidden><h2 class="page" id="sharedName"></h2><p class="note" id="sharedNote"></p><div class="prices" id="sharedList"></div><div id="sharedMore" style="margin-top:20px"></div></section>
+  <section id="contact" hidden><h2 class="page">Contact us</h2><p class="note">Questions, problems or ideas? Your message goes to the site owner, who may use Google's AI service to help write the reply. Please leave out anything private, like passwords or card payment numbers.</p><div id="contactBox" style="margin-top:16px;max-width:680px"></div></section>
+  <section id="privacy" hidden><h2 class="page">Privacy</h2><div class="prose">
+    <p>Last updated December 24, 2026</p>
+    <h3>Your answer about activity data</h3>
+    <p>Can Card Niche use data about how you use the site, such as which pages you open, to improve it? If you decline, none is collected about you. The site doesn't collect any today, even from members who accept.</p>
+    <div id="choiceBox"></div>
+    <h3>What we store so the site can work</h3>
+    <ul>
+      <li>Your email address and an encrypted form of your password.</li>
+      <li>The cards you add: photos, details, description, location, dates, values and what you paid. Also your log of cards sold or traded.</li>
+      <li>Market listings, offers, chat messages, your chat name, cards you want, and reports.</li>
+      <li>How many card lookups you use each day, so the limits work.</li>
+      <li>Your answers when you joined, and their dates.</li>
+    </ul>
+    <h3>Who can see it</h3>
+    <ul>
+      <li>Your inventory, locations and descriptions are private to your account.</li>
+      <li>If you turn on Share Collection, anyone with your link can see your cards' front photos, details, condition and quantity, plus values if you choose. You can turn it off at any time.</li>
+      <li>If you list a card, anyone who visits can see its details, front photo and price.</li>
+      <li>Messages in the Everyone chat can be read by every member. Private chats are shown only to the two of you, unless one of you reports a message.</li>
+      <li>The site owner runs the database, so they can access what is stored when it's needed to run the site or handle a report.</li>
+    </ul>
+    <h3>Other services that receive data</h3>
+    <ul>
+      <li>Supabase stores the site's data and handles logins.</li>
+      <li>Google's AI service reads the card photos you search with or scan, and sorts web results. Google may use them to improve its products. Photograph only the card, with nothing personal in view.</li>
+      <li>Google's AI service may help the site owner write a reply to a message you send us. Email addresses and long numbers are taken out first. Google may use the rest to improve its products, so leave out anything private.</li>
+      <li>If you contact us or send a report, an email service (Resend) may deliver it to the site owner, with your email address when you contact us.</li>
+      <li>Web search and card price services receive the card's name and details, not your name or email.</li>
+      <li>The Look Up a Set page gets card lists from TCGdex, Scryfall and YGOPRODeck. They receive the set you open and can see your internet address, but not your name, email or saved cards.</li>
+      <li>Pictures and links from other sites load from those sites, which can see your internet address, as with any website.</li>
+    </ul>
+    <p>There are no ads or tracking tools on this site. It uses your browser's storage only to keep you logged in.</p>
+    <h3>Your choices</h3>
+    <ul>
+      <li>Deleting a card also deletes its photos and value history.</li>
+      <li>We may send members news about the site. You can ask us to stop.</li>
+      <li>You can ask for a copy of your data, or for your account to be deleted, by sending us a message.</li>
+    </ul>
+    <h3>Ask about your data</h3>
+    <button class="btn" id="toContact">Contact the Site Owner</button>
+  </div></section>
+  <div id="out" hidden>
+    <div class="sheet">
+      <div><div id="pic"></div><p class="note" id="picNote"></p><div id="saveBox"></div><div id="wantBox"></div><div id="lensBox"></div></div>
+      <div><h2 id="name"></h2><p id="sub"></p><div id="haveBox"></div><div id="wait" aria-live="polite"></div><dl id="table"></dl></div>
+    </div>
+    <div id="more"></div>
+    <section id="liveSec" hidden><h3>On eBay right now</h3><div class="prices" id="live"></div></section>
+    <section id="priceSec" hidden><h3>Game card market prices</h3><div class="prices" id="prices"></div><p class="note" id="priceNote"></p></section>
+    <section id="linkSec"><h3>Search more sites</h3><ul class="links" id="links"></ul></section>
+    <p class="note" id="reportNote" hidden></p>
+  </div>
+</main>
+<footer><button class="text" id="navContact">Contact Us</button><button class="text" id="navPrivacy">Privacy</button></footer>
+<dialog id="cardDlg" aria-labelledby="cardT"><div id="cardBox"></div><div class="foot"><span></span><button type="button" class="text" id="cardClose">Close</button></div></dialog>
+<dialog id="listDlg" aria-labelledby="listT">
+  <form id="listForm">
+    <h2 id="listT">Sell or trade</h2><p id="listName"></p>
+    <label class="check"><input type="radio" name="status" value="keep"><span>Just keep it in my collection</span></label>
+    <label class="check"><input type="radio" name="status" value="sale"><span>List it for sale</span></label>
+    <label class="check"><input type="radio" name="status" value="trade"><span>List it for trade</span></label>
+    <label id="fPrice">Asking price in US dollars<input type="number" id="price" min="0.01" max="9999999" step="0.01" inputmode="decimal"></label>
+    <p class="note">Listed cards, and their front photos, can be seen by anyone who visits Card Niche. Your location and description stay private.</p>
+    <p class="bad" id="listMsg" role="alert"></p>
+    <button class="btn main">Save</button>
+    <div class="foot"><span></span><button type="button" class="text" id="listClose">Close</button></div>
+  </form>
+</dialog>
+<dialog id="soldDlg" aria-labelledby="soldT">
+  <form id="soldForm">
+    <h2 id="soldT">Mark as sold</h2><p id="soldName"></p>
+    <label class="check"><input type="radio" name="kind" value="sold" checked><span>Sold</span></label>
+    <label class="check"><input type="radio" name="kind" value="traded"><span>Traded</span></label>
+    <label id="gotBox">What you got for it<input id="soldGot" maxlength="300"></label>
+    <label id="qtyBox">How many<input type="number" id="soldQty" min="1" step="1" inputmode="numeric" required></label>
+    <label><span id="soldL"></span><input type="number" id="soldAmount" min="0" max="9999999" step="0.01" inputmode="decimal"></label>
+    <label>Date<input type="date" id="soldOn" required></label>
+    <p class="note">This moves it to Sold Cards. When none are left, the card, its photos and any offers and messages about it are deleted.</p>
+    <p class="bad" id="soldMsg" role="alert"></p>
+    <button class="btn main" id="soldGo">Save</button>
+    <div class="foot"><span></span><button type="button" class="text" id="soldClose">Close</button></div>
+  </form>
+</dialog>
+<dialog id="photoDlg" aria-labelledby="photoT"><h2 id="photoT"></h2><div id="photoBox"></div><div class="foot"><span></span><button type="button" class="text" id="photoClose">Close</button></div></dialog>
+<dialog id="dlg" aria-labelledby="dlgT">
+  <form id="auth">
+    <h2 id="dlgT"></h2>
+    <label id="fEmail">Email<input type="email" id="email" autocomplete="email"></label>
+    <div id="fPass"><label for="pass" id="passL">Password</label><div class="passbox"><input type="password" id="pass" minlength="6" autocapitalize="none" spellcheck="false"><button type="button" id="eye" aria-label="Show password" title="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path id="eyeOff" d="M4 4l16 16"/></svg></button></div></div>
+    <div id="fJoin">
+      <label class="check"><input type="checkbox" id="fee"><span>I agree to Card Niche's fee on sales: 1% from the buyer and 1% from the seller. (Required)</span></label>
+      <div class="privacybox">
+        <h3>Your privacy</h3>
+        <p>Card Niche stores your email, cards, photos and messages so the site can work. Card photos are read by Google's AI service, which may use them to improve Google's products. <a href="?view=privacy" target="_blank" rel="noopener">Read the privacy notice</a></p>
+        <fieldset><legend>Can Card Niche also use data about how you use the site to improve it?</legend>
+          <label class="check"><input type="radio" name="data" value="accepted"><span>Accept</span></label>
+          <label class="check"><input type="radio" name="data" value="declined"><span>Decline</span></label>
+        </fieldset>
+        <p>Everything works the same if you decline. You can change your answer at any time.</p>
+      </div>
+    </div>
+    <p id="msg" role="alert"></p>
+    <button class="btn main" id="go"></button>
+    <div class="foot"><button type="button" class="text" id="swap"></button><button type="button" class="text" id="close">Close</button></div>
+  </form>
+</dialog>
+<script src="supabase.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
