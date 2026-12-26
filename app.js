@@ -1173,9 +1173,13 @@ function storeStack(c, shots) {
 /* Photos are saved first, before anything is read, so closing the page can't lose them. */
 async function keepStack() {
   if (stackSaving) return; stackSaving = true; stackLost = false;
-  try {
-    for (;;) {
-      const c = stack.find(toKeep); if (!c) break;
+  try { await Promise.all([1, 2, 3, 4, 5].map(keepNext)); } finally { stackSaving = false; drawStack(); readStack(); }
+}
+async function keepNext() { // several cards are saved at the same time, so a big stack is safe sooner
+  for (;;) {
+    const c = stack.find((x) => toKeep(x) && !x.keeping); if (!c || stackLost) break;
+    c.keeping = true;
+    try {
       const n = c.shots.length;
       if (n === c.files.length) { if (!(await storeStack(c, c.shots))) { stackLost = true; break; } drawStack(); continue; }
       let shot;
@@ -1183,15 +1187,15 @@ async function keepStack() {
       catch { if (n) { c.files.length = n; c.note = "The photo of the back couldn't be opened."; } else { c.state = "bad"; c.note = "This file couldn't be opened as a picture."; } drawStack(); continue; }
       if (!(await storeStack(c, [...c.shots, shot]))) { stackLost = true; break; }
       if (!n) c.url = URL.createObjectURL(shot.blob);
-      c.shots.push(shot); drawStack(); readStack();
-    }
-  } finally { stackSaving = false; drawStack(); }
+      c.shots.push(shot); drawStack();
+    } finally { c.keeping = false; }
+  }
 }
 async function readStack() {
-  if (stackBusy || stackOff) return; stackBusy = true;
+  if (stackBusy || stackOff || (stackSaving && !stackLost)) return; stackBusy = true;
   try {
     for (;;) {
-      const c = stack.find((x) => x.state === "wait" && !x.need && x.shots.length && x.shots.length === x.files.length); if (!c) break;
+      const c = stack.find((x) => x.state === "wait" && !x.need && x.shots.length && x.shots.length === x.files.length); if (!c || (stackSaving && !stackLost)) break; // photos are saved before any more are read
       c.state = "read"; drawStack();
       try {
         const sides = []; for (const f of c.files) sides.push((await shrink(f)).canvas);
