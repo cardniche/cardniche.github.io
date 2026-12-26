@@ -345,7 +345,7 @@ async function showHome(id) {
     catch (e) { console.error(e); if (id === run) $("mineList").replaceChildren(message("We couldn't load your cards.", ["Try Again", () => showHome(id)])); return; }
     if (id !== run) return;
   }
-  drawList();
+  drawList(); resumeReads();
 }
 
 /* What each filter looks at, and the ways to sort. Cards with no value always go last. */
@@ -353,8 +353,11 @@ const GET = { place: (i) => i.location, game: (i) => i.card?.sport_or_game, setP
 const byName = (a, b) => a.title.localeCompare(b.title, undefined, { numeric: true }), worth = (dir) => (a, b) => (a.value_high === null) - (b.value_high === null) || dir * (a.value_high - b.value_high) || byName(a, b);
 const SORTS = { name: byName, high: worth(-1), low: worth(1), year: (a, b) => String(a.card?.year ?? "9999").localeCompare(String(b.card?.year ?? "9999")) || byName(a, b) };
 
+let onlyFlagged = false;
 function drawList() {
   if (!cards || $("mine").hidden) return;
+  const flagged = cards.filter((i) => i.card?.check && !i.card.unread).length; if (!flagged) onlyFlagged = false;
+  $("flagBox").replaceChildren(...(flagged ? [el("p", { className: "flag", textContent: flagged + (flagged === 1 ? " card needs" : " cards need") + " a double-check" }), el("button", { className: "btn", textContent: onlyFlagged ? "Show All My Cards" : flagged === 1 ? "Show It" : "Show Them", onclick: () => { onlyFlagged = !onlyFlagged; limit = 40; drawList(); } })] : []));
   const opt = (value, textContent) => el("option", { value, textContent });
   const fill = (id, all, get, none) => {
     const seen = new Map(); let blank = 0; for (const i of cards) { const v = get(i); if (v) seen.set(v, (seen.get(v) ?? 0) + 1); else blank++; }
@@ -368,6 +371,7 @@ function drawList() {
 
   const words = $("q").value.toLowerCase().split(/\s+/).filter(Boolean);
   const found = cards.filter((i) => {
+    if (onlyFlagged && (!i.card?.check || i.card.unread)) return false;
     for (const [id, get] of Object.entries(GET)) { const at = $(id).value, v = get(i); if (at && (at === "none" ? v : "at:" + v !== at)) return false; }
     const c = i.card ?? {}, text = [i.title, cardLine(c), c.sport_or_game, c.notes, i.condition, i.description, i.location].join(" ").toLowerCase();
     return words.every((w) => text.includes(w));
@@ -399,6 +403,7 @@ function cardRow(item) {
   const old = [...(item.collection_values ?? [])].sort((a, b) => (a.checked_at < b.checked_at ? -1 : 1));
   const busy = notes.get(item.id);
   return el("div", { className: "item" }, thumb, el("div", {},
+    ...(item.card?.unread ? [el("p", { className: "wait", textContent: "Saved. The details are still being filled in. If you close this page, that carries on the next time you open My Cards." })] : item.card?.check ? [el("p", { className: "flag", textContent: flagText(item) })] : []),
     el("h3", { textContent: item.title }), el("p", { textContent: cardLine(item.card) }),
     el("p", { className: "place" }, item.location ? "Location: " : "No location set", el("b", { textContent: item.location ?? "" })),
     ...((item.quantity ?? 1) > 1 || item.condition ? [el("p", { textContent: [(item.quantity ?? 1) > 1 && "Quantity: " + item.quantity, item.condition && "Condition: " + item.condition].filter(Boolean).join(". ") })] : []),
@@ -406,8 +411,8 @@ function cardRow(item) {
     ...(item.value_high !== null ? [el("p", { className: "worth", textContent: "Worth about " + range(item.value_low, item.value_high) + ((item.quantity ?? 1) > 1 ? " each" : "") }), el("p", { textContent: "Value checked " + day(item.valued_at) + (old.length > 1 ? ". First value: " + range(old[0].low, old[0].high) + " on " + day(old[0].checked_at) : "") })] : []),
     el("p", { textContent: "Entered " + day(entered(item) + "T12:00:00") + (item.status === "sale" ? ". Listed for sale at " + usd(+item.asking_price) : item.status === "trade" ? ". Listed for trade" : "") }),
     ...(busy ? [el("p", { className: "wait", textContent: busy.text })] : []),
-    el("div", { className: "acts" }, act("Edit", () => openPage("edit", { item: item.id })),
-      ...(busy?.working ? [] : [act(item.value_high !== null ? "Update Value" : "Get Value", () => checkValue(item, true))]),
+    el("div", { className: "acts" }, act("Edit", () => openPage("edit", { item: item.id })), ...(item.card?.check && item.title !== UNNAMED ? [act("Looks Right", () => clearFlag(item))] : []),
+      ...(busy?.working || item.title === UNNAMED ? [] : [act(item.value_high !== null ? "Update Value" : "Get Value", () => checkValue(item, true))]),
       act("Full Report", async () => { await signPics([item.photo_path]); openReport(item.search, item.card, pics.get(item.photo_path)?.url, true); }),
       el("details", { className: "moreacts" }, el("summary", { className: "text", textContent: "More" }), act("Sell or Trade", () => openList(item, drawList)), act("Mark as Sold", () => openSold(item)), act("Delete", () => removeCard(item))))));
 }
@@ -422,11 +427,22 @@ $("photoClose").onclick = () => $("photoDlg").close();
 
 async function removeCard(item) {
   if (!confirm("Delete " + item.title + " from your inventory? Its photos and value history will be deleted too. This can't be undone.")) return;
+  if (!(await deleteCard(item))) { notes.set(item.id, { text: "We couldn't delete this card. Please try again." }); drawList(); }
+}
+async function deleteCard(item) {
   const { error } = await sb.from("collection_items").delete().eq("id", item.id);
-  if (error) { console.error(error); notes.set(item.id, { text: "We couldn't delete this card. Please try again." }); return drawList(); }
+  if (error) { console.error(error); return false; }
   const paths = [item.photo_path, item.back_path].filter(Boolean);
   if (paths.length) sb.storage.from(BUCKET).remove(paths);
-  cards = cards.filter((i) => i !== item); drawList();
+  cards = cards?.filter((i) => i.id !== item.id) ?? null; drawList(); return true;
+}
+/* The red flag: the photo couldn't be read well, so the member should look the card over. */
+const flagText = (item) => (item.title === UNNAMED ? "Please double-check this card. We couldn't read the photo. A sleeve or glare can cause that. Choose Edit to type in what it is." : "Please double-check this card. The photo was hard to read, so some details may be wrong or missing.");
+async function clearFlag(item) {
+  const card = { ...item.card }; delete card.check;
+  const { error } = await sb.from("collection_items").update({ card }).eq("id", item.id);
+  if (error) { console.error(error); notes.set(item.id, { text: "We couldn't save that. Please try again." }); } else item.card = card;
+  drawList();
 }
 
 /* The free price lists, only for an ordinary printing of an ungraded game card that fits exactly one entry. */
@@ -491,7 +507,7 @@ function drawKind() {
   $("nameText").textContent = { "": "Player or character", set: "Name of the set", sealedset: "Name of the set", sealed: "Name of the box or pack", lot: "Name of the group" }[k];
   $("fName").placeholder = { "": "", set: "For example, 1990 Fleer Baseball", sealedset: "For example, 1990 Fleer Baseball", sealed: "For example, 1990 Fleer Baseball wax box", lot: "For example, 200 Lakers cards" }[k];
   $("numberRow").hidden = $("gradeRow").hidden = !!k;
-  $("countRow").hidden = !k; $("condRow").hidden = k.startsWith("sealed"); $("edSave").textContent = k ? "Save" : "Save Card";
+  $("countRow").hidden = !k; $("condRow").hidden = k.startsWith("sealed"); drawFoot();
   if (ed) drawSides();
 }
 $("fKind").onchange = () => { drawKind(); $("dupBox").replaceChildren(); };
@@ -515,7 +531,8 @@ async function showEditor(id, itemId, preset) {
     say();
   } else ensureCards().then(() => { if (cards) $("places").replaceChildren(...[...new Set(cards.map((i) => i.location).filter(Boolean))].map((value) => el("option", { value }))); }).catch(() => {});
   const side = (p) => (p ? { path: p, url: pics.get(p)?.url } : null), c = item?.card ?? preset ?? {};
-  ed = { item, front: side(item?.photo_path), back: side(item?.back_path), auto: {} };
+  leaveCard();
+  ed = { item, front: side(item?.photo_path), back: side(item?.back_path), auto: {}, isNew: !item, who: session.user.id };
   for (const [f, k] of Object.entries(FIELDS)) $(f).value = c[k] ?? "";
   if (item) $("fName").value = kindOf(c) ? c.player_or_character ?? item.title : item.title;
   $("fKind").value = kindOf(c); $("fCount").value = c.cards_in ?? "";
@@ -524,7 +541,7 @@ async function showEditor(id, itemId, preset) {
   $("fQty").value = item?.quantity ?? 1; $("fPaid").value = item?.paid ?? ""; $("fCond").value = item?.condition ?? "";
   $("readMsg").textContent = $("edMsg").textContent = ""; $("lensNote").textContent = "";
   if (!item && addPhoto) ed.front = addPhoto; addPhoto = null;
-  drawKind(); $("edForm").hidden = false;
+  drawKind(); $("edForm").hidden = false; if (ed.isNew && ed.front) autoSave(ed);
 }
 
 function drawSides() {
@@ -534,7 +551,7 @@ function drawSides() {
     $(side + "Remove").hidden = !p;
   }
   const fresh = !!(ed.front?.canvas || ed.back?.canvas) && !$("fKind").value; // the reader only knows single cards
-  $("read").hidden = $("readNote").hidden = $("lens").hidden = !fresh;
+  $("read").hidden = $("readNote").hidden = $("lens").hidden = !fresh; $("fName").required = !(ed.isNew && (ed.front || ed.back)); // a photo is enough to save a new card
 }
 
 for (const side of ["front", "back"]) {
@@ -544,11 +561,11 @@ for (const side of ["front", "back"]) {
     input.onchange = async () => {
       const f = input.files[0]; input.value = ""; if (!f) return;
       const mine = ed;
-      try { const p = await shrink(f); if (mine === ed) { ed[side] = p; $("readMsg").textContent = ""; drawSides(); if (ed.front?.canvas && ed.back?.canvas && !$("fKind").value) readNow(); } }
+      try { const p = await shrink(f); if (mine === ed) { ed[side] = p; ed.read = false; $("readMsg").textContent = ""; drawSides(); if (ed.isNew) autoSave(ed); if (ed.front?.canvas && ed.back?.canvas && !$("fKind").value) readNow(); } else latePhoto(mine, side, p); }
       catch { $("readMsg").textContent = "That file couldn't be opened as a picture. Try a JPG or PNG photo."; }
     };
   }
-  $(side + "Remove").onclick = () => { ed[side] = null; drawSides(); };
+  $(side + "Remove").onclick = () => { ed[side] = null; drawSides(); if (ed.isNew && ed.item) autoSave(ed); };
 }
 $("lens").onclick = () => lens((ed.front?.canvas ? ed.front : ed.back).canvas, $("lensNote"));
 
@@ -556,76 +573,179 @@ $("lens").onclick = () => lens((ed.front?.canvas ? ed.front : ed.back).canvas, $
 async function readNow() {
   if ($("read").disabled) return; // the read under way starts again if a photo changed
   const mine = ed, { front, back } = ed, changed = () => mine === ed && (ed.front !== front || ed.back !== back), tell = (t) => { if (mine === ed) $("readMsg").textContent = t; };
-  $("read").disabled = true; tell("Reading your card…");
+  $("read").disabled = true; mine.read = true; tell("Reading your card…");
   try {
-    const c = await readCard(front?.canvas, back?.canvas); if (mine !== ed || changed() || $("fKind").value) return;
+    const c = await readCard(front?.canvas, back?.canvas); mine.looked = true; if (mine !== ed) return addLate(mine, c); if (changed() || $("fKind").value) return;
     let kept = 0, got = 0;
     for (const [f, k] of Object.entries(FIELDS)) {
       const v = String(c[k] ?? "").trim(), now = $(f).value.trim(); if (!v) continue;
       if (now && now !== ed.auto[f]) { if (now !== v) kept++; continue; } // never writes over what was typed in
       $(f).value = v; ed.auto[f] = $(f).value.trim(); got++;
     }
-    if (got && !mine.item) findDup().then((d) => { if (d && mine === ed && !mine.okDup && !$("edForm").hidden) showDup(d); });
-    tell(!got && !kept ? "We couldn't make out this card. Try brighter light with no glare, or type the details in."
-      : (String(c.confidence ?? "").toLowerCase() === "high" ? "Details filled in. Please check them before you save." : "Details filled in, but we're not fully sure about this one. Please check them.") + (kept ? " What you had already typed was kept." : ""));
-  } catch (e) { tell(e.message); }
+    if (mine.isNew) { mine.unsure = String(c.confidence ?? "").toLowerCase() !== "high"; autoSave(mine); }
+    if (got && mine.isNew) findDup().then((d) => { if (d && mine === ed && !mine.okDup && !$("edForm").hidden) showDup(d); });
+    tell(!got && !kept ? (mine.isNew ? "Your card is saved and flagged, but we couldn't read it. " : "We couldn't make out this card. ") + "A sleeve or glare can cause that. Type the details in, or try another photo."
+      : (String(c.confidence ?? "").toLowerCase() === "high" ? "Details filled in. Please check them." : "Details filled in, but we're not fully sure about this one, so it's flagged. Please check them.") + (kept ? " What you had already typed was kept." : ""));
+  } catch (e) { tell(e.message); if (!e.stop) { mine.looked = true; if (mine !== ed) addLate(mine, {}); } if (mine === ed && mine.isNew && !mine.gone) { mine.unsure = true; autoSave(mine); } }
   finally {
     $("read").disabled = false;
-    if ((mine !== ed || changed()) && ed.front?.canvas && ed.back?.canvas) readNow(); else if (changed()) tell("");
+    if ((mine !== ed || changed()) && ed?.front?.canvas && ed.back?.canvas) readNow(); else if (changed()) tell("");
   }
 }
 $("read").onclick = readNow;
 
-$("edCancel").onclick = () => openPage("");
-$("edForm").onsubmit = async (e) => {
-  e.preventDefault(); if ($("edSave").disabled) return;
-  $("edSave").disabled = true; const at = run, dup = !ed.item && !ed.okDup ? await findDup() : null; $("edSave").disabled = false;
-  if (at !== run) return; if (dup) return showDup(dup); $("dupBox").replaceChildren();
-  const mine = ed, id = run, { item } = ed, val = (f) => $(f).value.trim();
-  const card = { ...(item?.card ?? {}) };
+/* ---------- Every photo is saved as soon as it is taken. Its details are added to the same card afterwards. ---------- */
+const UNNAMED = "Unnamed card";
+const sameDetails = (a, b) => ["kind", "cards_in", ...Object.values(FIELDS)].every((k) => String(a?.[k] ?? "") === String(b?.[k] ?? ""));
+async function storeCard(item, row, front, back, who) { // a side is { path }, or { blob } or { canvas } when it isn't uploaded yet, or null
+  if (session?.user?.id !== who) throw new Error("Not logged in as the same member");
+  const added = [], before = item && [item.photo_path, item.back_path];
+  try {
+    for (const [col, p] of [["photo_path", front], ["back_path", back]]) {
+      if (!p || p.path) { row[col] = p?.path ?? null; continue; }
+      const name = who + "/" + crypto.randomUUID() + ".jpg", up = await sb.storage.from(BUCKET).upload(name, p.blob ?? await keepJpeg(p.canvas), { contentType: "image/jpeg" });
+      if (up.error) throw up.error;
+      added.push([p, name]); row[col] = name;
+    }
+    if (item && sameDetails(item.card, row.card)) row.search = item.search; // only the location, description or photos changed
+    const t = sb.from("collection_items"), { data: saved, error } = await (item ? t.update(row).eq("id", item.id) : t.insert(row)).select().single();
+    if (error) throw error;
+    for (const [p, name] of added) p.path = name;
+    if (item) {
+      const gone = before.filter((p) => p && p !== saved.photo_path && p !== saved.back_path); if (gone.length) sb.storage.from(BUCKET).remove(gone);
+      Object.assign(item, saved);
+    } else {
+      await ensureCards().catch(() => {});
+      const there = cards?.find((i) => i.id === saved.id); item = there ?? saved; if (cards && !there) cards.unshift(item);
+    }
+    if (!$("mine").hidden) drawList();
+    return item;
+  } catch (err) { if (added.length) sb.storage.from(BUCKET).remove(added.map(([, name]) => name)); throw err; }
+}
+function formRow(item) {
+  const val = (f) => $(f).value.trim(), card = { ...(item?.card ?? {}) };
   for (const [f, k] of Object.entries(FIELDS)) { if (val(f)) card[k] = val(f); else delete card[k]; }
   const kind = $("fKind").value;
   delete card.kind; delete card.cards_in;
   if (kind) { card.kind = KINDS[kind]; if ($("fCount").value) card.cards_in = +$("fCount").value; delete card.card_number; delete card.graded; }
-  const search = searchFor(card);
-  const row = { title: fullName(val("fName"), card.kind, card.cards_in), search, card, description: val("fDesc") || null, location: val("fPlace") || null, entered_on: $("fDate").value, quantity: +$("fQty").value, paid: $("fPaid").value === "" ? null : +$("fPaid").value, condition: kind.startsWith("sealed") ? null : $("fCond").value || null };
-  $("edSave").disabled = true; $("edMsg").className = ""; $("edMsg").textContent = "Saving…";
-  const added = [];
+  if (ed.isNew ? !kind && (ed.unsure || !val("fName")) : !val("fName")) card.check = true; else delete card.check; // the red flag
+  if (!kind && !val("fName") && (ed.isNew ? !ed.looked : item?.card?.unread)) card.unread = true; else delete card.unread; // its photo still has to be read
+  return { title: fullName(val("fName") || UNNAMED, card.kind, card.cards_in), search: searchFor(card) || UNNAMED, card, description: val("fDesc") || null, location: val("fPlace") || null, entered_on: $("fDate").value || localDate(Date.now()), quantity: Math.max(1, Math.floor(+$("fQty").value) || 1), paid: $("fPaid").value === "" ? null : +$("fPaid").value, condition: kind.startsWith("sealed") ? null : $("fCond").value || null };
+}
+function drawFoot() {
+  const kept = ed?.isNew && (ed.item || ed.waiting || ed.failed);
+  $("edSave").textContent = kept ? "Done" : $("fKind").value ? "Save" : "Save Card"; $("edCancel").textContent = kept ? "Delete This Card" : "Cancel";
+}
+const unsaved = new Set(); // new cards whose latest photo or change hasn't reached My Cards yet
+function autoSave(mine) {
+  if (mine === ed) mine.row = formRow(mine.item);
+  mine.waiting = (mine.waiting ?? 0) + 1; unsaved.add(mine);
+  if (mine === ed) { $("edMsg").className = ""; $("edMsg").textContent = "Saving…"; drawFoot(); }
+  return mine.queue = (mine.queue ?? Promise.resolve()).then(async () => {
+    try {
+      if (mine.gone) return;
+      const old = mine.item?.card, row = { ...mine.row };
+      mine.item = await storeCard(mine.item, row, mine.front, mine.back, mine.who); mine.failed = false;
+      if (mine.item.title !== UNNAMED && !sameDetails(old, mine.item.card)) checkValue(mine.item, true, true);
+    } catch (err) {
+      console.error(err); mine.failed = true;
+      if (session && session.user.id !== mine.who) mine.gone = true;
+    } finally {
+      mine.waiting--; if (mine.gone || (!mine.failed && !mine.waiting)) unsaved.delete(mine);
+      if (mine.failed && !mine.gone) setTimeout(() => { if (mine.failed && !mine.waiting && !mine.gone) autoSave(mine); }, 8000);
+      if (mine === ed && !mine.waiting) {
+        drawFoot(); $("edMsg").className = mine.failed ? "bad" : "";
+        $("edMsg").textContent = mine.failed ? "Not saved yet, because we couldn't connect. Keep this page open and we'll keep trying." : mine.gone ? "" : "Saved in My Cards. Anything you change here saves by itself.";
+      }
+    }
+  });
+}
+$("edForm").addEventListener("change", (e) => { if (e.target.type !== "file" && ed?.isNew && (ed.item || ed.waiting || ed.failed)) { if (FIELDS[e.target.id] && $("fName").value.trim()) ed.unsure = false; autoSave(ed); } });
+/* Details that arrive after the member has moved on to the next card. */
+function addLate(mine, c) {
+  if (mine.gone || !mine.isNew) return; mine.looked = true;
+  const card = { ...(mine.row?.card ?? {}) }; if (card.kind) return; delete card.unread;
+  for (const k of Object.values(FIELDS)) { const v = String(c[k] ?? "").trim(); if (v && !card[k]) card[k] = v; }
+  if (!card.player_or_character || String(c.confidence ?? "").toLowerCase() !== "high") card.check = true; else delete card.check;
+  mine.row = { ...mine.row, card, title: card.player_or_character || UNNAMED, search: searchFor(card) || UNNAMED }; autoSave(mine);
+}
+/* Leaving the form: keeps anything just typed, then lets late details go to the card instead of the form. */
+function leaveCard() {
+  const mine = ed; if (!mine) return;
+  if (mine.isNew && !mine.gone && (mine.item || mine.waiting || mine.failed) && JSON.stringify(formRow(mine.item)) !== JSON.stringify(mine.row)) autoSave(mine);
+  ed = null; lateRead(mine);
+}
+async function lateRead(mine) { // a card left with only one photo is still read
+  const shots = [mine.front?.canvas, mine.back?.canvas].filter(Boolean);
+  if (!mine.isNew || mine.read || mine.gone || !shots.length || mine.row?.card.player_or_character || mine.row?.card.kind) return;
+  mine.read = true; late.add(mine);
+  try { addLate(mine, await readCard(...shots)); } catch (e) { console.error(e); if (!e.stop) addLate(mine, {}); }
+  finally { late.delete(mine); }
+}
+const late = new Set(); // cards being read after the member left the form
+/* A photo that was still being opened when the member left the form is kept too. */
+function latePhoto(mine, side, p) {
+  if (!mine?.isNew || mine.gone) return;
+  mine[side] = p; mine.read = false;
+  mine.row ??= { title: UNNAMED, search: UNNAMED, card: { check: true, unread: true }, location: lastPlace || null, entered_on: localDate(Date.now()), quantity: 1 };
+  autoSave(mine); lateRead(mine);
+}
+/* Cards whose photos were saved but not read, because the page was closed or the reader's limit was reached, are read the next time My Cards opens. */
+let resuming = false;
+async function resumeReads() {
+  if (resuming || stackBusy || !session) return; resuming = true;
+  const who = session.user.id, tried = new Set(), open = async (path) => {
+    if (!path) return null; const { data, error } = await sb.storage.from(BUCKET).download(path); if (error) throw error; return (await shrink(data)).canvas;
+  };
   try {
-    const same = item && (item.card?.kind ?? "") === (card.kind ?? "") && (item.card?.cards_in ?? "") === (card.cards_in ?? "") && JSON.stringify(Object.values(FIELDS).map((k) => item.card?.[k] ?? "")) === JSON.stringify(Object.values(FIELDS).map((k) => card[k] ?? ""));
-    if (same) row.search = item.search; // only the location, description or photos changed
-    for (const [side, col] of [["front", "photo_path"], ["back", "back_path"]]) {
-      const p = mine[side];
-      if (!p?.canvas) { row[col] = p?.path ?? null; continue; }
-      const blob = await keepJpeg(p.canvas);
-      const name = session.user.id + "/" + crypto.randomUUID() + ".jpg";
-      const up = await sb.storage.from(BUCKET).upload(name, blob, { contentType: "image/jpeg" });
-      if (up.error) throw up.error;
-      added.push(name); row[col] = name;
+    for (;;) {
+      if (session?.user?.id !== who || stackBusy) break;
+      const taken = new Set([ed, ...unsaved, ...late, ...stack].map((m) => m?.item?.id));
+      const item = cards?.find((i) => i.card?.unread && !tried.has(i.id) && !taken.has(i.id) && (i.photo_path || i.back_path)); if (!item) break;
+      tried.add(item.id);
+      let got;
+      try { const front = await open(item.photo_path), back = await open(item.back_path); try { got = await readCard(front, back); } catch (e) { if (e.stop) break; if (!navigator.onLine) break; got = {}; } }
+      catch (e) { console.error(e); continue; } // the photo couldn't be fetched; tried again next time
+      if (session?.user?.id !== who || !cards?.includes(item) || !item.card?.unread || ed?.item === item) continue;
+      const card = { ...item.card }; delete card.unread;
+      for (const k of Object.values(FIELDS)) { const v = String(got[k] ?? "").trim(); if (v && !card[k]) card[k] = v; }
+      if (card.player_or_character && String(got.confidence ?? "").toLowerCase() === "high") delete card.check; else card.check = true;
+      try { await storeCard(item, { title: card.player_or_character || UNNAMED, search: searchFor(card) || UNNAMED, card }, item.photo_path && { path: item.photo_path }, item.back_path && { path: item.back_path }, who); } catch (e) { console.error(e); continue; }
+      if (item.title !== UNNAMED) checkValue(item, true, true);
     }
-    const t = sb.from("collection_items");
-    const { data: saved, error } = await (item ? t.update(row).eq("id", item.id) : t.insert(row)).select().single();
-    if (error) throw error;
-    lastPlace = row.location ?? "";
-    let live = saved;
-    if (item) {
-      const gone = [item.photo_path, item.back_path].filter((p) => p && p !== saved.photo_path && p !== saved.back_path);
-      if (gone.length) sb.storage.from(BUCKET).remove(gone);
-      Object.assign(item, saved); live = item;
-    } else {
-      await ensureCards().catch(() => {});
-      const there = cards?.find((i) => i.id === saved.id); if (there) live = there; else cards?.unshift(live);
+  } finally { resuming = false; }
+}
+
+$("edCancel").onclick = async () => {
+  const mine = ed; if (!mine.isNew || (!mine.item && !mine.waiting && !mine.failed)) return openPage("");
+  if (!confirm("Delete this card? Its photos will be deleted too. This can't be undone.")) return;
+  mine.gone = true; await mine.queue; unsaved.delete(mine);
+  if (mine.item && !(await deleteCard(mine.item))) { mine.gone = false; $("edMsg").className = "bad"; $("edMsg").textContent = "We couldn't delete this card. Please try again."; return; }
+  if (mine === ed && !$("editor").hidden) openPage("");
+};
+$("edForm").onsubmit = async (e) => {
+  e.preventDefault(); if ($("edSave").disabled) return;
+  $("edSave").disabled = true; const at = run, dup = ed.isNew && !ed.okDup ? await findDup() : null; $("edSave").disabled = false;
+  if (at !== run) return; if (dup) return showDup(dup); $("dupBox").replaceChildren();
+  const mine = ed, id = run;
+  $("edSave").disabled = true; $("edMsg").className = ""; $("edMsg").textContent = "Saving…";
+  try {
+    if (mine.isNew) { await autoSave(mine); if (mine.failed || !mine.item) throw new Error("not saved"); }
+    else {
+      const old = { ...mine.item.card };
+      await storeCard(mine.item, formRow(mine.item), mine.front, mine.back, mine.who);
+      if (!sameDetails(old, mine.item.card)) checkValue(mine.item, true, true);
     }
-    if (!same) checkValue(live, true, true);
+    const saved = mine.item; lastPlace = saved.location ?? "";
     if (id !== run) return;
-    if (item) return openPage("");
+    if (!mine.isNew) return openPage("");
+    leaveCard();
     $("edForm").hidden = true;
-    $("edSaved").replaceChildren(message(saved.title + " is saved" + (saved.location ? " in location " + saved.location : "") + ". To look up its value, choose Get Value on it in My Cards.", ["Add Another", () => openPage("add")], ["View My Cards", () => openPage("")]));
+    $("edSaved").replaceChildren(message((saved.title === UNNAMED ? "Your card" : saved.title) + " is saved" + (saved.location ? " in location " + saved.location : "") + (saved.card?.check ? ", with a red flag to double-check it later" : "") + ". To look up its value, choose Get Value on it in My Cards.", ["Add Another", () => openPage("add")], ["View My Cards", () => openPage("")]));
     scrollTo(0, 0);
   } catch (err) {
-    console.error(err); if (added.length) sb.storage.from(BUCKET).remove(added);
-    $("edMsg").className = "bad";
-    $("edMsg").textContent = err?.code === "PGRST204" ? "This card can't be saved until the database is updated. (Run cardniche-setup-v8.sql in Supabase.)" : "We couldn't save this card. Your details are still here, so please try again.";
+    console.error(err); $("edMsg").className = "bad";
+    $("edMsg").textContent = err?.code === "PGRST204" ? "This card can't be saved until the database is updated. (Run cardniche-setup-v8.sql in Supabase.)" : mine.isNew ? "Not saved yet, because we couldn't connect. Keep this page open and we'll keep trying." : "We couldn't save this card. Your details are still here, so please try again.";
   } finally { $("edSave").disabled = false; if ($("edMsg").textContent === "Saving…") $("edMsg").textContent = ""; }
 };
 
@@ -643,6 +763,7 @@ function showPage(state) {
   const url = new URLSearchParams(location.search), q = state?.q ?? url.get("q"), view = state?.view ?? url.get("view");
   for (const [tab, views] of Object.entries(TABS)) { if (!q && !(url.get("share") && !view) && views.includes(view ?? "")) $(tab).setAttribute("aria-current", "page"); else $(tab).removeAttribute("aria-current"); }
   if (q) return showReportPage(q, state?.card ?? null, state?.photo, state?.own);
+  if (view !== "add") leaveCard();
   const id = ++run; clearPages();
   if (url.get("share") && !view) return showShared(id, url.get("share"));
   if (view === "add") return showEditor(id, null, state?.preset);
@@ -836,7 +957,7 @@ async function findDup() {
   try { await ensureCards(); } catch { return null; }
   const now = Object.fromEntries(Object.entries(FIELDS).map(([f, k]) => [k, $(f).value.trim()]));
   const kind = KINDS[$("fKind").value]; if (kind) { now.player_or_character = fullName(now.player_or_character, kind, $("fCount").value && +$("fCount").value); now.card_number = now.graded = ""; }
-  return cards?.find((i) => sameCard({ ...i.card, player_or_character: i.title }, now)) ?? null;
+  return cards?.find((i) => i.id !== ed?.item?.id && sameCard({ ...i.card, player_or_character: i.title }, now)) ?? null;
 }
 function showDup(item) {
   const mine = ed, id = run, has = item.quantity ?? 1, more = Math.max(1, Math.floor(+$("fQty").value) || 1);
@@ -844,10 +965,11 @@ function showDup(item) {
     ["Add to Quantity", async () => {
       const { error } = await sb.from("collection_items").update({ quantity: has + more }).eq("id", item.id);
       if (error) { console.error(error); $("edMsg").className = "bad"; $("edMsg").textContent = "We couldn't update the quantity. Please try again."; return; }
-      item.quantity = has + more; if (id !== run || mine !== ed) return;
+      item.quantity = has + more; if (mine.isNew) { mine.gone = true; await mine.queue; unsaved.delete(mine); if (mine.item) await deleteCard(mine.item); }
+      if (id !== run || mine !== ed) return;
       $("edForm").hidden = true; $("dupBox").replaceChildren(); scrollTo(0, 0);
       $("edSaved").replaceChildren(message("You now have " + item.quantity + " of " + item.title + (item.location ? " in location " + item.location : "") + ". The photos you saved before were kept.", ["Add Another", () => openPage("add")], ["View My Cards", () => openPage("")]));
-    }], ["Save Separately", () => { ed.okDup = true; $("dupBox").replaceChildren(); $("edForm").requestSubmit(); }]));
+    }], ["Keep Both", () => { ed.okDup = true; $("dupBox").replaceChildren(); $("edForm").requestSubmit(); }]));
   $("dupBox").scrollIntoView({ block: "center" });
 }
 
@@ -1004,10 +1126,10 @@ function drawSet(box, game, set, all, mineFailed) {
 $("navSets").onclick = () => openPage("sets");
 $("setGame").onchange = () => openPage("sets", { game: $("setGame").value });
 
-/* ---------- Add a stack: many photos in a row, read one by one, checked and saved together ---------- */
-let stack = [];       // { files, front, back, card, name, state, dup, more } kept while moving between pages
-let stackBusy = false, stackStop = "";
-const STACK_MAX = 50;
+/* ---------- Add a stack: many photos in a row. Each card is saved at once, then read. ---------- */
+let stack = [];       // { files, shots, need, card, name, state, item, dup } kept while moving between pages
+let stackBusy = false, stackSaving = false, stackLost = false, stackOff = "", stackStop = "";
+const STACK_MAX = 200;
 function searchFor(card) {
   const setName = card.set && card.brand && card.set.toLowerCase().startsWith(card.brand.toLowerCase()) ? card.set.slice(card.brand.length).trim() : card.set;
   if (card.kind) { // each word once, since a set's name often repeats its year and brand
@@ -1031,60 +1153,93 @@ function addToStack(files) {
     const last = stack[stack.length - 1];
     if (both() && last?.need) { last.files.push(f); last.need = false; continue; }
     if (stack.length >= STACK_MAX) { left++; continue; }
-    stack.push({ files: [f], need: both(), card: {}, name: "", state: "wait" });
+    stack.push({ files: [f], shots: [], need: both(), card: {}, name: "", state: "wait", who: session.user.id });
   }
-  stackStop = left ? "A stack holds up to " + STACK_MAX + " cards, so " + left + (left === 1 ? " photo was" : " photos were") + " left out. Save these first, then add the rest." : "";
-  drawStack(); readStack();
+  stackStop = left ? "A stack holds up to " + STACK_MAX + " cards, so " + left + (left === 1 ? " photo was" : " photos were") + " left out. Press Done first, then add the rest." : "";
+  stackOff = ""; drawStack(); keepStack(); readStack();
 }
-async function readStack() {
-  if (stackBusy) return; stackBusy = true;
+const toKeep = (c) => c.state !== "bad" && (c.shots.length < c.files.length || c.failed);
+/* Saves or updates one card of the stack, one change at a time. */
+function storeStack(c, shots) {
+  return c.queue = (c.queue ?? Promise.resolve()).then(async () => {
+    if (c.gone) return true;
+    const name = c.name.trim(), card = { ...c.card }; if (name) card.player_or_character = name; else delete card.player_or_character; if (!name || c.unsure) card.check = true; else delete card.check; if (!name && !c.looked) card.unread = true; else delete card.unread;
+    try {
+      c.item = await storeCard(c.item, { title: name || UNNAMED, search: searchFor(card) || UNNAMED, card, location: $("stackPlace").value.trim() || null, ...(c.item ? {} : { entered_on: localDate(Date.now()), quantity: 1 }) }, shots[0], shots[1] ?? null, c.who);
+      c.failed = false; return true;
+    } catch (err) { console.error(err); c.failed = true; setTimeout(keepStack, 8000); drawStack(); return false; }
+  });
+}
+/* Photos are saved first, before anything is read, so closing the page can't lose them. */
+async function keepStack() {
+  if (stackSaving) return; stackSaving = true; stackLost = false;
   try {
     for (;;) {
-      const c = stack.find((x) => x.state === "wait" && !x.need); if (!c) break;
+      const c = stack.find(toKeep); if (!c) break;
+      const n = c.shots.length;
+      if (n === c.files.length) { if (!(await storeStack(c, c.shots))) { stackLost = true; break; } drawStack(); continue; }
+      let shot;
+      try { shot = { blob: await keepJpeg((await shrink(c.files[n])).canvas) }; }
+      catch { if (n) { c.files.length = n; c.note = "The photo of the back couldn't be opened."; } else { c.state = "bad"; c.note = "This file couldn't be opened as a picture."; } drawStack(); continue; }
+      if (!(await storeStack(c, [...c.shots, shot]))) { stackLost = true; break; }
+      if (!n) c.url = URL.createObjectURL(shot.blob);
+      c.shots.push(shot); drawStack(); readStack();
+    }
+  } finally { stackSaving = false; drawStack(); }
+}
+async function readStack() {
+  if (stackBusy || stackOff) return; stackBusy = true;
+  try {
+    for (;;) {
+      const c = stack.find((x) => x.state === "wait" && !x.need && x.shots.length && x.shots.length === x.files.length); if (!c) break;
       c.state = "read"; drawStack();
       try {
-        const sides = []; for (const f of c.files) { const s = await shrink(f); sides.push({ canvas: s.canvas, blob: await keepJpeg(s.canvas) }); }
-        [c.front, c.back] = sides.map((s) => s.blob); c.url = URL.createObjectURL(c.front);
-        const got = await readCard(sides[0].canvas, sides[1]?.canvas);
+        const sides = []; for (const f of c.files) sides.push((await shrink(f)).canvas);
+        const got = await readCard(sides[0], sides[1]); if (c.gone) continue;
         for (const k of Object.values(FIELDS)) { const v = String(got[k] ?? "").trim(); if (v) c.card[k] = v; }
         if (!c.name) c.name = c.card.player_or_character ?? "";
-        c.sure = String(got.confidence ?? "").toLowerCase() === "high"; c.state = "done";
-        await ensureCards().catch(() => {}); c.dup = cards?.find((i) => sameCard({ ...i.card, player_or_character: i.title }, c.card)) ?? null; c.more = !!c.dup;
+        c.looked = true; c.unsure = String(got.confidence ?? "").toLowerCase() !== "high";
+        c.dup = cards?.find((i) => i.id !== c.item?.id && sameCard({ ...i.card, player_or_character: i.title }, c.card)) ?? null;
+        await storeStack(c, c.shots); c.state = "done";
       } catch (e) {
-        c.state = c.front ? "done" : "bad"; c.note = c.front ? e.message : "This file couldn't be opened as a picture.";
-        if (e.stop) { c.state = "wait"; stackStop = e.message; break; } // the reader's limit, or logged out: the rest would fail too
+        if (e.stop) { c.state = "wait"; stackOff = e.message; break; } // the reader's limit, or logged out: the rest would fail too
+        c.looked = c.unsure = true; await storeStack(c, c.shots); c.state = "done"; c.note = e.message;
       }
-      drawStack();
+      c.files = c.files.map(() => null); drawStack();
     }
-  } finally { stackBusy = false; drawStack(); }
+  } finally { stackBusy = false; drawStack(); if (!stackOff) resumeReads(); }
 }
 function dropStack(c) { if (c.url) URL.revokeObjectURL(c.url); stack = stack.filter((x) => x !== c); }
+async function deleteStack(c) {
+  if (c.item && !confirm("Delete this card? Its photos will be deleted too. This can't be undone.")) return;
+  c.gone = true; await c.queue;
+  if (c.item && !(await deleteCard(c.item))) { c.gone = false; c.note = "We couldn't delete this card. Please try again."; c.drawn = ""; return drawStack(); }
+  dropStack(c); drawStack();
+}
 function stackRow(c) {
-  if (c.row && c.drawn === c.state + c.need) return c.row; // left alone, so a name being typed isn't wiped
-  c.drawn = c.state + c.need;
-  const pic = c.url ? el("img", { src: c.url, alt: "" }) : el("div", { className: "blank" }), kids = [];
+  const now = [c.state, c.need, c.shots.length, c.files.length, !!c.failed].join();
+  if (c.row && c.drawn === now) return c.row; // left alone, so a name being typed isn't wiped
+  c.drawn = now;
+  const pic = c.url ? el("img", { src: c.url, alt: "" }) : el("div", { className: "blank" }), kids = [], held = !toKeep(c);
   if (c.state === "done") {
-    const name = el("input", { className: "field", maxLength: 200, value: c.name, placeholder: "Player or character", ariaLabel: "Player or character", oninput: () => { c.name = name.value; stackFoot(); } }); name.style.width = "100%";
+    const name = el("input", { className: "field", maxLength: 200, value: c.name, placeholder: "Player or character", ariaLabel: "Player or character", oninput: () => { c.name = name.value; }, onchange: () => { if (c.name.trim()) c.unsure = false; storeStack(c, c.shots).then(() => { c.drawn = ""; drawStack(); }); } }); name.style.width = "100%";
     kids.push(name, el("p", { textContent: cardLine(c.card) }));
-    if (c.note) kids.push(el("p", { textContent: c.note + " Type the name in to save it." })); else if (!c.sure) kids.push(el("p", { textContent: "Not fully sure about this one. Please check it." }));
-    if (c.dup) kids.push(el("label", { className: "check" }, el("input", { type: "checkbox", checked: c.more, onchange: (e) => { c.more = e.target.checked; } }), el("span", { textContent: "You already have this" + (c.dup.location ? " in " + c.dup.location : "") + ". Add 1 to its quantity instead of saving a separate card." })));
-  } else kids.push(el("p", { textContent: c.state === "read" ? "Reading…" : c.state === "bad" ? c.note : c.need ? "Now add the back of this card." : "Waiting to be read" }));
-  if (c.state !== "read") kids.push(el("div", { className: "acts" }, el("button", { type: "button", className: "text", textContent: "Remove", onclick: () => { dropStack(c); drawStack(); } })));
+    if (c.note) kids.push(el("p", { textContent: c.note })); if (c.unsure || !c.name.trim()) kids.unshift(el("p", { className: "flag", textContent: c.name.trim() ? "Please double-check this card. The photo was hard to read." : "We couldn't read this one. A sleeve or glare can cause that. Type in what it is, or do it later." }));
+    if (c.dup) kids.push(el("p", { textContent: "You already have this" + (c.dup.location ? " in " + c.dup.location : "") + ". Both are kept. If it's the same card, delete this one." }));
+    kids.push(el("p", { textContent: held ? "Saved" : "Not saved yet" }));
+  } else kids.push(el("p", { textContent: c.state === "bad" ? c.note : !held ? "Saving…" : c.need ? "Saved. Now add the back of this card." : c.state === "read" ? "Saved. Reading the details…" : "Saved. Waiting to be read." }));
+  if (c.state !== "read") kids.push(el("div", { className: "acts" }, el("button", { type: "button", className: "text", textContent: "Delete", onclick: () => deleteStack(c) })));
   return c.row = el("div", { className: "item" }, pic, el("div", {}, ...kids));
 }
-function stackFoot() {
-  const ready = stack.filter((c) => c.state === "done" && c.name.trim()).length, left = stack.filter((c) => c.state === "wait" || c.state === "read").length;
-  $("stackSave").textContent = "Save " + ready + (ready === 1 ? " Card" : " Cards"); $("stackSave").disabled = !ready || stackSaving; $("stackSave").hidden = !stack.length;
-  $("stackNote").textContent = !stack.length ? "" : left ? "Reading: " + left + " to go. This takes about 15 seconds a card, and you can keep adding photos." : "All read. Check the names, then save.";
-}
-let stackSaving = false;
 function drawStack() {
   if ($("stack").hidden) return;
   const rows = stack.map(stackRow), box = $("stackList");
   rows.forEach((r, n) => { if (box.children[n] !== r) box.insertBefore(r, box.children[n] ?? null); }); while (box.children.length > rows.length) box.lastChild.remove();
   for (const r of document.querySelectorAll("[name=sides]")) r.disabled = !!stack.length;
-  stackFoot();
-  $("stackMsg").replaceChildren(...(stackStop ? [message(stackStop, ...(!stackBusy && stack.some((c) => c.state === "wait" && !c.need) ? [["Keep Reading", () => { stackStop = ""; readStack(); }]] : []))] : []));
+  const good = stack.filter((c) => c.state !== "bad"), held = good.filter((c) => c.item && !toKeep(c)).length, left = good.filter((c) => c.state !== "done" && !c.need).length;
+  $("stackSave").hidden = !stack.length; $("stackSave").disabled = good.some(toKeep);
+  $("stackNote").textContent = !good.length ? "" : held + " of " + good.length + " saved in My Cards." + (left && !stackOff ? " Reading details: " + left + " to go, about 15 seconds each. You can keep adding photos." : "");
+  $("stackMsg").replaceChildren(...[stackLost && message("We couldn't connect, so some photos aren't saved yet. Keep this page open and we'll keep trying.", ["Try Now", keepStack]), stackOff && message(stackOff + " Your photos are still saved.", ["Keep Reading", () => { stackOff = ""; readStack(); }]), stackStop && message(stackStop)].filter(Boolean));
 }
 for (const how of ["Cam", "Gal"]) {
   $("stack" + how + "Btn").onclick = () => $("stack" + how).click();
@@ -1092,35 +1247,14 @@ for (const how of ["Cam", "Gal"]) {
 }
 $("toStack").onclick = () => openPage("stack");
 $("toOne").onclick = () => openPage("add");
-$("stackForm").onsubmit = async (e) => {
-  e.preventDefault(); if (stackSaving) return; stackSaving = true; stackStop = ""; stackFoot();
-  const place = $("stackPlace").value.trim() || null, who = session.user.id; let saved = 0, more = 0, failed = 0;
-  await ensureCards().catch(() => {});
-  for (const c of stack.filter((x) => x.state === "done" && x.name.trim())) {
-    if (session?.user?.id !== who) break;
-    const added = [];
-    try {
-      if (c.dup && c.more) {
-        const q = (c.dup.quantity ?? 1) + 1, { error } = await sb.from("collection_items").update({ quantity: q }).eq("id", c.dup.id); if (error) throw error;
-        c.dup.quantity = q; more++;
-      } else {
-        const card = { ...c.card, player_or_character: c.name.trim() }, row = { title: c.name.trim(), search: searchFor(card), card, location: place, entered_on: localDate(Date.now()), quantity: 1 };
-        for (const [blob, col] of [[c.front, "photo_path"], [c.back, "back_path"]]) {
-          if (!blob) continue;
-          const path = who + "/" + crypto.randomUUID() + ".jpg", up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: "image/jpeg" }); if (up.error) throw up.error;
-          added.push(path); row[col] = path;
-        }
-        const { data, error } = await sb.from("collection_items").insert(row).select().single(); if (error) throw error;
-        if (cards && !cards.some((i) => i.id === data.id)) cards.unshift(data); saved++;
-      }
-      dropStack(c); drawStack();
-    } catch (err) { console.error(err); failed++; if (added.length) sb.storage.from(BUCKET).remove(added); }
-  }
-  stackSaving = false; lastPlace = place ?? ""; drawStack(); if ($("stack").hidden) return;
-  const said = [saved && saved + (saved === 1 ? " card" : " cards") + " saved" + (place ? " in location " + place : ""), more && more + " added to cards you already had"].filter(Boolean).join(", ");
-  $("stackMsg").replaceChildren(message((said ? said + ". " : "") + (failed ? failed + " couldn't be saved. Please try again." : "To look up a card's value, choose Get Value on it in My Cards."), ["View My Cards", () => openPage("")])); scrollTo(0, 0);
+$("stackPlace").onchange = () => { lastPlace = $("stackPlace").value.trim(); for (const c of stack) if (c.item) storeStack(c, c.shots); };
+$("stackForm").onsubmit = (e) => { e.preventDefault(); $("stackPlace").blur(); };
+$("stackSave").onclick = () => { // cards still being read carry on in the background
+  for (const c of stack) if (c.need) c.need = false;
+  stack.filter((c) => c.state === "done" || c.state === "bad").forEach(dropStack); stackStop = stackOff = ""; readStack(); openPage("");
 };
-addEventListener("beforeunload", (e) => { if (stack.length) e.preventDefault(); });
+addEventListener("online", () => { keepStack(); for (const m of unsaved) if (m.failed && !m.waiting) autoSave(m); });
+addEventListener("beforeunload", (e) => { if (unsaved.size || stack.some((c) => toKeep(c) || c.state === "read" || (c.state === "wait" && !stackOff))) e.preventDefault(); });
 
 /* ---------- Rename a location, for every card in it ---------- */
 $("rePlace").onclick = async () => {
@@ -1440,7 +1574,7 @@ sb.auth.onAuthStateChange((ev, s) => {
   const now = s?.user?.id ?? null, changed = member !== undefined && member !== now;
   member = now;
   if (!changed) return; // this also fires when the browser tab is opened again
-  cards = loading = null; stack.forEach(dropStack); stackStop = ""; lastPlace = ""; pics.clear(); notes.clear(); reports.clear(); $("q").value = "";
+  cards = loading = null; onlyFlagged = false; for (const m of unsaved) m.gone = true; unsaved.clear(); stack.forEach((c) => { c.gone = true; dropStack(c); }); stackStop = stackOff = ""; lastPlace = ""; pics.clear(); notes.clear(); reports.clear(); $("q").value = "";
   setTimeout(() => { const p = waiting; if (now) showPage(history.state); else openPage(""); if (now && p) photoSearch(p); }, 0);
 });
 function showPass(on) {

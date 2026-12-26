@@ -62,6 +62,7 @@ dialog .main{width:100%;margin-top:20px}
 #msg{margin:14px 0 0}
 #msg:empty{display:none}
 .bad{color:#ff9d94}
+.flag{color:#fff;background:#a3201b;border:1px solid #ff6b61;border-radius:10px;padding:10px 14px;font-weight:600;margin:0 0 10px}#flagBox:not(:empty){margin-top:14px}
 .foot{display:flex;justify-content:space-between;margin-top:6px}
 #cardDlg img{max-width:100%;max-height:320px;display:block;margin:0 auto 16px;border-radius:8px}
 #cardDlg form{margin-top:16px}
@@ -356,7 +357,7 @@ nav .text[aria-current=page]{border-color:var(--teal)}
   </div>
   <section id="mine" hidden>
     <div class="titlebar"><h2 class="page">My Cards</h2><button class="btn main" id="addTop">Add a Card</button></div>
-    <p id="mineTotal"></p><p class="note" id="mineNote" role="status"></p>
+    <p id="mineTotal"></p><p class="note" id="mineNote" role="status"></p><div id="flagBox"></div>
     <form class="find" id="find" role="search">
       <input id="q" class="field" type="search" aria-label="Find in My Cards" placeholder="Find in My Cards" autocomplete="off" enterkeyhint="search">
       <select id="place" aria-label="Location"></select><select id="game" aria-label="Sport or game"></select><select id="setPick" aria-label="Set"></select>
@@ -378,7 +379,7 @@ nav .text[aria-current=page]{border-color:var(--teal)}
       </div>
       <button type="button" class="btn main" id="read">Fill In Details From Photos</button> <button type="button" class="text" id="lens">Match Photo on Google</button>
       <p id="readMsg" role="status"></p><p class="note" id="lensNote"></p>
-      <p class="note" id="readNote">Reading starts by itself once both photos are in. Photos are read by Google's AI service, which may use them to improve Google's products. You can also type the details in yourself.</p>
+      <p class="note" id="readNote">Your card saves by itself when you add a photo. Reading starts once both photos are in. Photos are read by Google's AI service, which may use them to improve Google's products. You can also type the details in yourself.</p>
       <div class="grid">
         <label class="wide">What are you adding?<select class="field" id="fKind"><option value="">Single card</option><option value="set">Complete set</option><option value="sealedset">Complete set, never opened</option><option value="sealed">Unopened box or pack</option><option value="lot">Group of cards</option></select></label>
         <label class="wide">Location<input class="field" id="fPlace" list="places" maxlength="120" placeholder="For example, J3"></label>
@@ -413,7 +414,7 @@ nav .text[aria-current=page]{border-color:var(--teal)}
   <section id="stack" hidden><div class="titlebar"><h2 class="page">Add a stack</h2><button class="btn" id="toOne">Add One Card</button></div>
     <div id="stackMsg" role="status" style="margin-top:12px"></div>
     <form id="stackForm">
-      <p class="note">Photograph up to 50 cards. Each one is read for you, then you check the names and save them together.</p>
+      <p class="note">Photograph one card after another. Each card is saved to My Cards by itself, then its details are filled in for you.</p>
       <fieldset class="sidesPick"><legend>Photos for each card</legend>
         <label class="check"><input type="radio" name="sides" value="1" checked><span>Front only</span></label>
         <label class="check"><input type="radio" name="sides" value="2"><span>Front, then back</span></label></fieldset>
@@ -421,7 +422,7 @@ nav .text[aria-current=page]{border-color:var(--teal)}
       <div class="acts" style="margin-top:16px"><button type="button" class="btn main" id="stackCamBtn">Take Photo</button><button type="button" class="btn" id="stackGalBtn">Choose Photos</button></div>
       <input id="stackCam" type="file" accept="image/*" capture="environment" hidden><input id="stackGal" type="file" accept="image/*" multiple hidden>
       <p class="note" id="stackNote" role="status"></p><div id="stackList"></div>
-      <button class="btn main" id="stackSave" style="margin-top:20px" hidden>Save Cards</button>
+      <button type="button" class="btn main" id="stackSave" style="margin-top:20px" hidden>Done</button>
     </form></section>
   <section id="sold" hidden><h2 class="page">Sold cards</h2><p class="note">Cards you've sold or traded. Only you can see this.</p><div id="soldList" style="margin-top:16px"></div></section>
   <section id="share" hidden><h2 class="page">Share collection</h2><p class="note">People with your link see each card's front photo, details, condition and quantity. They never see your email, locations, descriptions or what you paid.</p><div id="shareBox" style="margin-top:16px;max-width:560px"></div></section>
