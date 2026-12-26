@@ -1433,6 +1433,10 @@ sb.auth.onAuthStateChange((ev, s) => {
   $("login").hidden = $("join").hidden = !!s; $("logout").hidden = $("navMine").hidden = $("navAdd").hidden = $("navOffers").hidden = $("navNotices").hidden = $("navChat").hidden = $("navWish").hidden = !s;
   if (!s) { admin = false; $("navAdmin").hidden = true; } else setTimeout(async () => { const { data } = await sb.rpc("is_admin"); admin = data === true; $("navAdmin").hidden = !admin; checkNotices(); }, 0); $("who").textContent = s?.user?.email ? "Logged in as " + s.user.email : "";
   if (ev === "PASSWORD_RECOVERY") openDlg("reset");
+  if (ev === "INITIAL_SESSION" && new URLSearchParams(location.search).has("moved")) { // sent here from the old address
+    const u = new URL(location.href); u.searchParams.delete("moved"); history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+    if (!s) setTimeout(() => { openDlg("login"); note("Card Niche has a new address. Log in once with the same email and password, and your cards will be here."); }, 0);
+  }
   const now = s?.user?.id ?? null, changed = member !== undefined && member !== now;
   member = now;
   if (!changed) return; // this also fires when the browser tab is opened again
