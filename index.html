@@ -331,16 +331,9 @@ nav .text[aria-current=page]{border-color:var(--teal)}
 #landing svg{display:none}
 #landing h2{font-size:1.25rem;font-weight:700;margin:0 0 6px}
 #landing>p{max-width:640px;margin:0 0 20px}
-#showSec{margin-top:36px}#showSec .note{margin:12px 0 0;font-size:.92rem}
-#showCards{display:grid;grid-template-columns:repeat(3,minmax(0,220px));gap:16px;margin-top:14px}
-#showCards button{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;text-align:left;color:var(--ink);font:inherit;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
-#showCards button:hover{border-color:var(--teal)}
-#showCards img{width:100%;aspect-ratio:5/7;object-fit:contain;display:block;margin-bottom:10px}
-#showCards b{display:block;color:var(--gold);font-size:1.15rem;font-weight:700;overflow-wrap:anywhere}#showCards span{display:block;color:var(--soft);font-size:.92rem}
 #perks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:44px;padding-top:28px;border-top:1px solid var(--line)}#perks p{margin:0;font-size:1rem}
 #landGo{margin-top:36px}#landGo .note{margin:14px 0 0;font-size:.92rem}
 @media(max-width:760px){#perks{grid-template-columns:1fr;gap:22px}}
-@media(max-width:560px){#showCards{gap:8px}#showCards button{padding:8px;border-radius:12px}#showCards b{font-size:1rem}#showCards span{font-size:.85rem}}
 /* Card page: the price sits right under the name. On phones it comes before the buttons. */
 #prices a:only-child img{display:none}#prices a:only-child b{font-size:1.5rem}
 #priceSec{margin-top:20px}#priceSec .prices{margin-top:12px}#priceSec+#wait{margin-top:24px}
@@ -377,11 +370,10 @@ nav .text[aria-current=page]{border-color:var(--teal)}
     <div id="status" role="status"></div>
   </div>
   <div id="landing" hidden>
-    <h1>Look up any trading card. <span class="pop">Keep track of every one you own.</span></h1>
-    <p>Type a name or snap a photo to see what a card sells for and where to buy it. Save yours, and never forget which box it's in.</p>
-    <section id="showSec" hidden><h2>Real prices, right now</h2><div id="showCards"></div><p class="note">Market prices for ungraded cards. Tap one to see more.</p></section>
+    <h1>Look up any sports or trading card. <span class="pop">Keep track of every one you own.</span></h1>
+    <p>Baseball, basketball, football, hockey, Pokémon, Magic and more. Type a name or snap a photo to see what a card sells for and where to buy it.</p>
     <div id="perks">
-      <div><h2>One search, every place</h2><p>Sports cards, Pokémon, Magic and Yu-Gi-Oh. See prices here, with links straight to the card on eBay, Mercari, TCGplayer and more.</p></div>
+      <div><h2>One search, every place</h2><p>See prices here, with links straight to the card on eBay, Mercari, TCGplayer and more.</p></div>
       <div><h2>Your collection, organized</h2><p>Photograph the front and back and we'll fill in the details. Add the box, binder or shelf it's in, and find it in seconds.</p></div>
       <div><h2>Sell when you're ready</h2><p>List a card from your collection and take offers from other members. Card Niche is free right now.</p></div>
     </div>
@@ -614,6 +606,6 @@ nav .text[aria-current=page]{border-color:var(--teal)}
   </form>
 </dialog>
 <script src="supabase.js"></script>
-<script src="app.js?v=d5a7f7ff"></script>
+<script src="app.js?v=32caf7f4"></script>
 </body>
 </html>
