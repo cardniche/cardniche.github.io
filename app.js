@@ -430,7 +430,7 @@ async function signPics(paths) {
 async function showHome(id) {
   const { data } = await sb.auth.getSession(); session = data.session;
   if (id !== run) return;
-  $("top").hidden = false; $("landing").hidden = $("hero").hidden = !!session; $("hero").classList.add("shown"); $("mine").hidden = !session;
+  $("top").hidden = false; $("landing").hidden = $("hero").hidden = !!session; document.body.classList.toggle("front", !session); $("mine").hidden = !session;
   if (!session) return;
   if (!cards) {
     $("mineList").replaceChildren(el("p", { className: "wait", textContent: "Loading your cards…" }));
@@ -845,6 +845,7 @@ $("edForm").onsubmit = async (e) => {
 
 /* ---------- Page state ---------- */
 function clearPages() {
+  document.body.classList.remove("front");
   for (const p of ["top", "hero", "landing", "mine", "editor", "edForm", "market", "offers", "notices", "chat", "wish", "sets", "stack", "sold", "share", "shared", "contact", "privacy", "terms", "admin", "out", "priceSec", "liveSec", "reportNote"]) $(p).hidden = true;
   for (const p of ["saveBox", "more", "wait", "table", "prices", "live", "edSaved", "status", "wantBox", "lensBox", "haveBox", "dupBox"]) $(p).replaceChildren();
 }
