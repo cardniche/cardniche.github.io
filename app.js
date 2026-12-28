@@ -204,6 +204,12 @@ function fit(ask, all, name, set, number, total) {
   const said = rest.filter((w) => s.includes(w)).length;
   return (sameTotal ? 1000 : 0) + (said ? said * 20 - s.filter((w) => !rest.includes(w)).length : 0);
 }
+let market = null; // the free market price, when the search fits one card
+/* The market price can arrive after the report that needed it. */
+function fillValue() {
+  const box = $("table").querySelector("[data-novalue]"); if (!box || market?.id !== run) return;
+  box.replaceChildren(el("b", { className: "big", textContent: market.text }), " ungraded, market price"); box.removeAttribute("data-novalue");
+}
 let pokeSets = null;
 async function findPokemon(ask, runs, all) {
   const list = await getJSON("https://api.tcgdex.net/v2/en/cards?name=" + encodeURIComponent("eq:" + [...new Set(runs.flatMap(spellings))].join("|")));
@@ -253,7 +259,7 @@ async function gameMatches(query, card) {
 async function prices(id, query, card) {
   const found = await gameMatches(query, card), got = found.filter((c) => c.price.length);
   if (id !== run || !found.length) return;
-  if (!got.length) return picture([found.find((c) => c.img)?.img], "Closest match found online. Your version may differ.", 1);
+  if (!got.length) return picture([found.find((c) => c.img)?.img], "Closest match found online. The picture may show a different version than the price.", 1);
   $("prices").replaceChildren(...got.slice(0, 12).map((c) => {
     const lo = Math.min(...c.price.map((p) => p.v)), hi = Math.max(...c.price.map((p) => p.v));
     const a = el("a", { href: c.href, target: "_blank", rel: "noopener" });
@@ -264,7 +270,8 @@ async function prices(id, query, card) {
   }));
   $("priceNote").textContent = "Market prices for ungraded cards. Condition and grade can change the value a lot." + (/\b(1st|first ed|shadowless|error|misprint|psa|bgs|cgc|sgc)\b/i.test(query) ? " These prices may not be for the version or grade you searched for." : "") + (got.length > 12 ? " Showing 12 of " + got.length + " matches. Add the set or card number to narrow it down." : "");
   $("priceSec").hidden = false;
-  picture([got.find((c) => c.img)?.img], "Closest match found online. Your version may differ.", 1);
+  if (got.length === 1 && !card?.graded && !/\b(1st|first ed|shadowless|error|misprint|psa|bgs|bvg|cgc|sgc)\b/i.test(query + " " + (card?.notes ?? ""))) { const v = got[0].price.map((p) => p.v), lo = Math.min(...v), hi = Math.max(...v); market = { id, text: lo === hi ? usd(lo) : usd(lo) + " to " + usd(hi) }; fillValue(); }
+  picture([got.find((c) => c.img)?.img], "Closest match found online. The picture may show a different version than the price.", 1);
 }
 
 /* ---------- Card report: everything found online, on one page ---------- */
@@ -295,7 +302,7 @@ function byGrade(d) {
 function showReport(d) {
   const used = [], no = (i) => { if (!used.includes(i)) used.push(i); return used.indexOf(i) + 1; };
   const cite = (i) => { const n = no(i); return el("a", { className: "cite", href: d.sources[i].url, target: "_blank", rel: "noopener", title: d.sources[i].title, textContent: n, ariaLabel: "Source " + n + ": " + d.sources[i].title }); };
-  const say1 = (f) => [f.v + " ", ...(f.s.length ? f.s.slice(0, 3).map(cite) : [el("span", { className: "unsure", textContent: "not confirmed online" })])];
+  const say1 = (f) => [f.v + " ", ...(f.s.length ? f.s.slice(0, 3).map(cite) : [el("span", { className: "unsure", textContent: "(not confirmed online)" })])];
   const sale = (p) => [el("b", { textContent: money(p.price) }), " " + [p.grade, p.date, p.where].filter(Boolean).join(", ") + " ", cite(p.s)];
   if (d.name) $("name").textContent = d.name;
   if (d.fits) $("sub").textContent = d.fits;
@@ -308,7 +315,7 @@ function showReport(d) {
     row("Known errors", d.errors.length ? el("a", { href: "#errors", textContent: "See errors and variations below", onclick: (e) => { e.preventDefault(); document.getElementById("errors")?.scrollIntoView({ behavior: "smooth" }); } }) : "None found"),
     ...ROWS.filter(([k]) => d.facts[k]?.v).map(([k, label]) => row(label, ...say1(d.facts[k]))),
   ];
-  $("table").replaceChildren(...rows); if (listed !== null) showCount();
+  $("table").replaceChildren(...rows); if (!d.value) { $("table").querySelector("dd").setAttribute("data-novalue", ""); fillValue(); } if (listed !== null) showCount();
   const out = [], add = (title, id, ...kids) => out.push(el("section", { id }, el("h3", { textContent: title }), ...kids));
   const bullets = (l) => el("ul", { className: "facts" }, ...l.map((f) => el("li", {}, ...say1(f))));
   if (d.photo.length && photo?.url.startsWith("data:")) add("What your photo shows", "", el("ul", { className: "facts" }, ...d.photo.map((t) => el("li", { textContent: t }))));
@@ -327,6 +334,18 @@ function showReport(d) {
   $("reportNote").hidden = false;
 }
 
+/* Price pages name a different version in brackets before the number, like "Ken Griffey Jr [Art Card] #1".
+   Its prices are left out unless that version was searched for. */
+function otherVersion(title, about) {
+  const m = String(title ?? "").match(/\[([^\]]+)\]\s*#/); if (!m) return false;
+  const said = words(about); return !words(m[1]).every((w) => said.includes(w));
+}
+function dropOthers(d, about) {
+  const keep = (d.prices ?? []).filter((p) => !otherVersion(d.sources?.[p.s]?.title, about)); if (keep.length === (d.prices ?? []).length) return;
+  d.prices = keep; d.value = null;
+  const sold = keep.filter((p) => p.type === "sold" && p.price > 0).sort((x, y) => y.price - x.price);
+  d.highest = sold[0] ?? null; d.lowest = sold.at(-1) ?? null;
+}
 async function fetchReport(ask) {
   const { data } = await sb.auth.getSession();
   if (!data.session) throw new Error("Please log in again.");
@@ -340,6 +359,7 @@ async function fetchReport(ask) {
   } catch { throw new Error("We couldn't reach the report service. Check your connection and try again."); }
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.error || "The report service had a problem.");
+  if (ask.part === "card") dropOthers(body, [ask.query, ask.card?.notes, ask.card?.set].join(" "));
   if (ask.part === "card") body.value ??= estimate(body, ask.card?.graded);
   return body;
 }
