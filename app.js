@@ -430,7 +430,7 @@ async function signPics(paths) {
 async function showHome(id) {
   const { data } = await sb.auth.getSession(); session = data.session;
   if (id !== run) return;
-  $("top").hidden = false; $("landing").hidden = !!session; $("mine").hidden = !session;
+  $("top").hidden = false; $("landing").hidden = $("hero").hidden = !!session; $("hero").classList.add("shown"); $("mine").hidden = !session;
   if (!session) return;
   if (!cards) {
     $("mineList").replaceChildren(el("p", { className: "wait", textContent: "Loading your cards…" }));
@@ -471,7 +471,8 @@ function drawList() {
   });
   const v = found.filter((i) => i.value_high !== null), sum = (k) => v.reduce((n, i) => n + +i[k] * (i.quantity ?? 1), 0), copies = found.reduce((n, i) => n + (i.quantity ?? 1), 0);
   const order = SORTS[$("sort").value]; if (order) found.sort(order);
-  $("mineTotal").replaceChildren(...(v.length ? ["Estimated value: ", el("b", { textContent: range(sum("value_low"), sum("value_high")) })] : []));
+  const tile = (name, value) => el("div", { className: "tile" }, el("span", { textContent: name }), el("b", { textContent: value }));
+  $("mineTotal").replaceChildren(...(cards.length ? [tile("Estimated value", v.length ? range(sum("value_low"), sum("value_high")) : "Not checked yet"), tile("Cards", copies.toLocaleString("en-US")), tile("Locations", new Set(found.map(GET.place).filter(Boolean)).size), tile("For sale", found.filter((i) => i.status === "sale").length)] : []));
   $("mineNote").textContent = !cards.length ? "" : found.length + (found.length === 1 ? " card" : " cards") + (copies > found.length ? ", " + copies + " counting copies" : "") + (v.length && v.length < found.length ? ". " + (found.length - v.length) + " with no value yet" : "");
   $("find").hidden = $("saveSheet").hidden = !cards.length; $("rePlace").hidden = !$("place").value.startsWith("at:");
 
@@ -844,7 +845,7 @@ $("edForm").onsubmit = async (e) => {
 
 /* ---------- Page state ---------- */
 function clearPages() {
-  for (const p of ["top", "landing", "mine", "editor", "edForm", "market", "offers", "notices", "chat", "wish", "sets", "stack", "sold", "share", "shared", "contact", "privacy", "terms", "admin", "out", "priceSec", "liveSec", "reportNote"]) $(p).hidden = true;
+  for (const p of ["top", "hero", "landing", "mine", "editor", "edForm", "market", "offers", "notices", "chat", "wish", "sets", "stack", "sold", "share", "shared", "contact", "privacy", "terms", "admin", "out", "priceSec", "liveSec", "reportNote"]) $(p).hidden = true;
   for (const p of ["saveBox", "more", "wait", "table", "prices", "live", "edSaved", "status", "wantBox", "lensBox", "haveBox", "dupBox"]) $(p).replaceChildren();
 }
 function openPage(view, more = {}) {
@@ -1720,6 +1721,6 @@ function showPass(on) {
 }
 $("eye").onclick = () => { showPass($("pass").type === "password"); $("pass").focus(); };
 $("dlg").addEventListener("close", () => { if ($("dlg").open) return; showPass(false); $("pass").value = ""; }); // can arrive late, after the box was opened again
-$("landJoin").onclick = () => openDlg("join");
+$("heroJoin").onclick = $("landJoin").onclick = () => openDlg("join");
 $("landLogin").onclick = () => openDlg("login");
 showPage(null);

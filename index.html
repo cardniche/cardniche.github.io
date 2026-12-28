@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Card Niche: trading card prices and collection tracker</title>
-<meta name="description" content="Look up any trading card by name or photo, see real prices, and keep track of every card you own. Sports, Pokémon, Magic and Yu-Gi-Oh. Free.">
+<title>Card Niche: your card collection, prices and marketplace</title>
+<meta name="description" content="Keep your whole card collection in one place. Photograph every card, know where it is and what it's worth, and buy and sell with collectors. Sports, Pokémon, Magic and more. Free.">
 <link rel="canonical" href="https://cardniche.github.io/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Card Niche"><meta property="og:url" content="https://cardniche.github.io/">
-<meta property="og:title" content="Card Niche: look up any trading card"><meta property="og:description" content="See real prices and keep track of every card you own. Free.">
+<meta property="og:title" content="Card Niche: your whole card collection in one place"><meta property="og:description" content="Photograph every card, know where it is and what it's worth, and buy and sell with collectors. Free.">
 <meta property="og:image" content="https://cardniche.github.io/icon-512.png?v=cn2"><meta name="twitter:card" content="summary">
 <link rel="manifest" href="manifest.webmanifest?v=cn2"><link rel="apple-touch-icon" href="icon-180.png?v=cn2"><link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=cn2"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=cn2"><meta name="theme-color" content="#000000">
 <style>
@@ -264,20 +264,14 @@ dialog{border:1px solid var(--line);border-radius:20px}
 .prices b{color:var(--gold)}
 .prices{grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:16px;margin-top:20px}
 @media(max-width:560px){.prices{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.prices>a{overflow-wrap:anywhere}}
-#landing{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:40px;align-items:center;padding:28px 0}
 #landing:not([hidden]) h1{margin:0 0 16px;font-size:clamp(1.9rem,4.4vw,3rem);line-height:1.12;letter-spacing:-.015em;text-wrap:balance}
-#landing p{font-size:1.1rem}
-#landing svg{width:100%;max-width:400px;justify-self:center;height:auto}
 footer{padding:0 20px 32px}footer::before{content:"";position:absolute;left:20px;right:20px;top:0;border-top:1px solid var(--line)}footer{position:relative;padding-top:20px}footer .text{padding-left:0}
 .want{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 16px;margin-top:12px;flex-wrap:wrap}.want>div:first-child{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
 dialog .acts{margin-top:14px}
-@media(max-width:760px){#landing{grid-template-columns:1fr;gap:20px;padding:12px 0}#landing svg{max-width:230px;grid-row:1}}
 @media(max-width:560px){nav{gap:2px}nav .text{padding:9px 11px}header .right .text{padding:9px 11px}.item{padding:14px;gap:14px}.item h3{font-size:1.15rem}.acts .text{padding:8px 12px}}
 /* Card Niche logo */
 .brand svg{width:auto;height:50px}.brand .small{display:none}
-#landing svg{max-width:500px;filter:drop-shadow(0 0 60px rgba(53,220,200,.22))}
 @media(max-width:560px){.brand{padding:2px 0}.brand .big{display:none}.brand .small{display:block;height:68px}}
-@media(max-width:760px){#landing svg{max-width:310px}}
 /* Turquoise from the logo: links, headline, page titles, the page you're on. Blue stays for buttons, gold for money. */
 :root{--teal:#35dcc8;--blue:#5fe6d6}
 .pop{color:var(--teal)}
@@ -326,14 +320,39 @@ nav .text[aria-current=page]{border-color:var(--teal)}
 @media(min-width:561px) and (max-width:800px){.row{grid-template-columns:1fr;gap:2px}}
 #shareNote{max-width:1100px;margin:0 auto;padding:0 20px}#shareNote:empty{display:none}footer{flex-wrap:wrap}
 #ownerNews{border:1px solid var(--teal);background:var(--panel);border-radius:14px;padding:16px;margin:16px 0}#ownerNews p{margin:0 0 8px}
-/* Home page for visitors */
-#landing:not([hidden]){display:block;padding:32px 0 20px}
-#landing svg{display:none}
-#landing h2{font-size:1.25rem;font-weight:700;margin:0 0 6px}
-#landing>p{max-width:640px;margin:0 0 20px}
-#perks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:44px;padding-top:28px;border-top:1px solid var(--line)}#perks p{margin:0;font-size:1rem}
-#landGo{margin-top:36px}#landGo .note{margin:14px 0 0;font-size:.92rem}
-@media(max-width:760px){#perks{grid-template-columns:1fr;gap:22px}}
+/* Home page for visitors: the collection first, then finding, selling and searching */
+#hero:not([hidden]){display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:center;padding:36px 0 40px}
+#hero h1{margin:0 0 16px;text-align:left;font-size:clamp(2.1rem,5vw,3.5rem);font-weight:800;line-height:1.06;letter-spacing:-.025em;text-wrap:balance}
+#hero p{margin:0 0 14px;font-size:1.15rem;max-width:34em}#hero .kinds{color:var(--soft);font-size:1rem}
+.go2{display:flex;align-items:center;gap:16px;margin-top:22px;flex-wrap:wrap}.go2 span{color:var(--soft)}.go2 .btn,#landGo .btn.main{font-size:1.1rem;padding:14px 24px}
+.pc{display:block;border-radius:7%;box-shadow:0 10px 26px rgba(0,0,0,.6)}
+.fan{position:relative;height:330px}.fan .pc{position:absolute;left:50%;top:26px;width:158px;margin-left:-79px;transform-origin:50% 165%;transition:transform .35s}
+.fan .pc:nth-child(1){transform:rotate(-26deg)}.fan .pc:nth-child(2){transform:rotate(-13deg)}.fan .pc:nth-child(3){transform:rotate(0)}.fan .pc:nth-child(4){transform:rotate(13deg)}.fan .pc:nth-child(5){transform:rotate(26deg)}
+#landing:not([hidden]){display:block;padding:0 0 20px}#landing>svg{display:none}
+#landing h2{font-size:clamp(1.55rem,3.2vw,2.2rem);font-weight:800;line-height:1.15;letter-spacing:-.015em;margin:0 0 12px;text-wrap:balance}
+.feat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:48px;align-items:center;margin:0;padding:56px 0;border-top:1px solid var(--line)}.feat:first-of-type{margin-top:48px}
+.feat .say p{margin:0 0 12px;color:var(--soft);font-size:1.08rem;max-width:32em}@media(min-width:761px){.flip .say{order:2}}
+.mock{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;min-width:0}
+.mock i{font-style:normal;color:var(--teal);font-weight:700}
+.mtop{display:flex;flex-wrap:wrap;gap:8px 28px;padding:0 2px 14px}.mtop span{display:block;color:var(--soft);font-size:.9rem}.mtop b{font-size:1.5rem;font-weight:800}.gold,.mrow strong{color:var(--gold)}
+.mrow{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}.mock>.mrow:first-child{border:0;padding-top:0}.mrow .pc{width:52px;flex:none;box-shadow:none}.mrow>div{flex:1;min-width:0}.mrow b,.mrow span{display:block;line-height:1.4}.mrow span{color:var(--soft);font-size:.93rem}.mrow strong{font-size:1.15rem}
+#landing .eg{color:var(--soft);font-size:.85rem;margin:8px 0 0}
+.typed{border:1px solid #2c8d84;border-radius:12px;padding:12px 16px;background:#000;font-size:1.05rem}
+.rack{display:grid;grid-template-columns:repeat(4,1fr);gap:26px 10px;margin:34px 0 16px}
+.rack div{position:relative;height:56px;border-radius:5px;background:#2a3541;border-top:6px solid #3c4a59;display:grid;place-items:center;color:#93a2b2}.rack .hit{background:#12806f;border-color:var(--teal);color:#fff;box-shadow:0 0 34px rgba(53,220,200,.45)}
+.rack .pc{position:absolute;width:38px;left:50%;margin-left:-19px;top:-40px;clip-path:inset(0 0 35% 0);box-shadow:none}
+#landing .ans{margin:14px 0 0;font-size:1.05rem}
+.bub{width:fit-content;max-width:85%;background:var(--wash);border-radius:16px 16px 16px 4px;padding:10px 14px;margin-top:10px}.bub.me{margin-left:auto;background:#1f5aa8;border-radius:16px 16px 4px 16px}
+.sites{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.sites span{border:1px solid var(--line);background:var(--wash);border-radius:10px;padding:9px 14px}
+#also{margin:0;padding:52px 0;border-top:1px solid var(--line)}#also ul{list-style:none;margin:22px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 48px}#also li{color:var(--soft)}#also b{display:block;color:var(--ink);font-size:1.12rem}
+#landGo{text-align:center;padding:52px 0 36px;border-top:1px solid var(--line)}#landGo h2{margin-bottom:22px}
+@media(max-width:760px){#hero:not([hidden]){grid-template-columns:1fr;gap:4px;padding:14px 0 26px}.fan{height:196px;order:-1}.fan .pc{width:100px;margin-left:-50px;top:8px}#hero p{font-size:1.08rem}.feat{grid-template-columns:1fr;gap:22px;padding:40px 0}.feat:first-of-type{margin-top:34px}.mock{padding:16px}#also ul{grid-template-columns:1fr;gap:18px}}
+@media(min-width:761px) and (max-width:1060px){.fan{height:250px}.fan .pc{width:112px;margin-left:-56px}}
+@media(prefers-reduced-motion:no-preference){.shown .fan .pc{animation:deal .7s cubic-bezier(.2,.8,.3,1) backwards}@keyframes deal{from{transform:rotate(0) translateY(40px);opacity:0}}}
+/* My Cards at a glance */
+#mineTotal{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px;margin:18px 0 0}#mineTotal:empty{display:none}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;min-width:0}.tile span{display:block;color:var(--soft);font-size:.92rem;font-weight:500}.tile b{display:block;font-size:1.45rem;font-weight:800;line-height:1.25;overflow-wrap:anywhere}#mineTotal .tile b{color:var(--ink)}#mineTotal .tile:first-child b{color:var(--gold)}
+@media(max-width:560px){#mineTotal{grid-template-columns:repeat(3,minmax(0,1fr))}.tile{padding:11px 12px}.tile:first-child{grid-column:1/-1}}
 /* Card page: the price sits right under the name. On phones it comes before the buttons. */
 #prices a:only-child img{display:none}#prices a:only-child b{font-size:1.5rem}
 #priceSec{margin-top:20px}#priceSec .prices{margin-top:12px}#priceSec+#wait{margin-top:24px}
@@ -363,6 +382,14 @@ nav .text[aria-current=page]{border-color:var(--teal)}
 </header>
 <main>
   <div id="ownerNews" role="status" hidden></div>
+  <div id="hero" hidden>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="kbase" viewBox="0 0 100 140"><rect width="100" height="140" rx="7" fill="#f4efe2"/><rect x="6" y="6" width="88" height="108" rx="3" fill="#c8372d"/><path d="M6 114V74L94 34V111a3 3 0 0 1-3 3Z" fill="#a3271f"/><circle cx="50" cy="60" r="31" fill="#fff"/><g fill="none" stroke="#c8372d" stroke-width="2.4"><path d="M30 37a31 31 0 0 1 0 46M70 37a31 31 0 0 0 0 46"/><path stroke-dasharray="2 4.5" stroke-width="8" d="M30 37a31 31 0 0 1 0 46M70 37a31 31 0 0 0 0 46"/></g><text x="50" y="130" text-anchor="middle" font-size="11.5" font-weight="800" letter-spacing=".6" fill="#1a2029" font-family="Arial,sans-serif">SLUGGER</text></symbol><symbol id="khoop" viewBox="0 0 100 140"><rect width="100" height="140" rx="7" fill="#f4efe2"/><rect x="6" y="6" width="88" height="108" rx="3" fill="#4b2a86"/><path d="M6 114V74L94 34V111a3 3 0 0 1-3 3Z" fill="#371c68"/><circle cx="50" cy="60" r="31" fill="#ef8430"/><g fill="none" stroke="#2a1608" stroke-width="2.4"><path d="M19 60h62M50 29v62M28 38c14 12 14 32 0 44M72 38c-14 12-14 32 0 44"/></g><text x="50" y="130" text-anchor="middle" font-size="11.5" font-weight="800" letter-spacing=".6" fill="#1a2029" font-family="Arial,sans-serif">ROOKIE</text></symbol><symbol id="kfoot" viewBox="0 0 100 140"><rect width="100" height="140" rx="7" fill="#f4efe2"/><rect x="6" y="6" width="88" height="108" rx="3" fill="#1d7a4c"/><path d="M6 114V74L94 34V111a3 3 0 0 1-3 3Z" fill="#145c38"/><g transform="rotate(-32 50 60)"><path d="M14 60c12-28 60-28 72 0c-12 28-60 28-72 0Z" fill="#8a4a22"/><path d="M24 48v24M76 48v24" stroke="#fff" stroke-width="4"/><path d="M36 60h28M41 54v12M47 54v12M53 54v12M59 54v12" stroke="#fff" stroke-width="2.6"/></g><text x="50" y="130" text-anchor="middle" font-size="11.5" font-weight="800" letter-spacing=".6" fill="#1a2029" font-family="Arial,sans-serif">PASSER</text></symbol><symbol id="kpuck" viewBox="0 0 100 140"><rect width="100" height="140" rx="7" fill="#f4efe2"/><rect x="6" y="6" width="88" height="108" rx="3" fill="#2a78b8"/><path d="M6 114V74L94 34V111a3 3 0 0 1-3 3Z" fill="#1b5c94"/><g stroke-linecap="round" fill="none" stroke-width="7"><path d="M26 28L62 86h16" stroke="#f3d9a4"/><path d="M74 28L38 86H22" stroke="#e2bd78"/></g><path d="M35 94v7c0 7 30 7 30 0v-7" fill="#0b0f14"/><ellipse cx="50" cy="94" rx="15" ry="5" fill="#2a323c"/><text x="50" y="130" text-anchor="middle" font-size="11.5" font-weight="800" letter-spacing=".6" fill="#1a2029" font-family="Arial,sans-serif">GOALIE</text></symbol><symbol id="kmyst" viewBox="0 0 100 140"><rect width="100" height="140" rx="7" fill="#f4efe2"/><rect x="6" y="6" width="88" height="108" rx="3" fill="#0f6f72"/><path d="M6 114V74L94 34V111a3 3 0 0 1-3 3Z" fill="#0a4f57"/><path d="M50 24l9 24 26 2-20 16 7 26-22-15-22 15 7-26-20-16 26-2Z" fill="#ffd166"/><path d="M50 40l12 20-12 22-12-22Z" fill="#35dcc8"/><path d="M50 40l12 20H38Z" fill="#a9fff3"/><text x="50" y="130" text-anchor="middle" font-size="11.5" font-weight="800" letter-spacing=".6" fill="#1a2029" font-family="Arial,sans-serif">STORM</text></symbol></defs></svg>
+    <div class="say"><h1>Your whole card collection, <span class="pop">in one place.</span></h1>
+      <p>Take a picture of every card you own. Know exactly where it is and what it's worth. Then buy and sell with other collectors.</p>
+      <p class="kinds">Baseball, basketball, football, hockey, Pokémon, Magic and more</p>
+      <div class="go2"><button class="btn main" id="heroJoin">Start My Collection</button><span>Free to join</span></div></div>
+    <div class="fan" aria-hidden="true"><svg class="pc" viewBox="0 0 100 140" aria-hidden="true"><use href="#kpuck"/></svg><svg class="pc" viewBox="0 0 100 140" aria-hidden="true"><use href="#kfoot"/></svg><svg class="pc" viewBox="0 0 100 140" aria-hidden="true"><use href="#kmyst"/></svg><svg class="pc" viewBox="0 0 100 140" aria-hidden="true"><use href="#khoop"/></svg><svg class="pc" viewBox="0 0 100 140" aria-hidden="true"><use href="#kbase"/></svg></div>
+  </div>
   <div id="top" hidden>
     <form class="search" id="web" role="search"><input id="webq" type="search" aria-label="Search any card" placeholder="Search any card" autocomplete="off" enterkeyhint="search"><button type="button" class="ico" id="snapCamBtn" aria-label="Search by taking a photo" title="Take a photo"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button type="button" class="ico" id="snapGalBtn" aria-label="Search with a photo from your gallery" title="Choose from gallery"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5L6 20"/></svg></button><button class="ico go" aria-label="Search" title="Search"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg></button></form>
     
@@ -370,19 +397,30 @@ nav .text[aria-current=page]{border-color:var(--teal)}
     <div id="status" role="status"></div>
   </div>
   <div id="landing" hidden>
-    <h1>Look up any sports or trading card. <span class="pop">Keep track of every one you own.</span></h1>
-    <p>Baseball, basketball, football, hockey, Pokémon, Magic and more. Type a name or snap a photo to see what a card sells for and where to buy it.</p>
-    <div id="perks">
-      <div><h2>One search, every place</h2><p>See prices here, with links straight to the card on eBay, Mercari, TCGplayer and more.</p></div>
-      <div><h2>Your collection, organized</h2><p>Photograph the front and back and we'll fill in the details. Add the box, binder or shelf it's in, and find it in seconds.</p></div>
-      <div><h2>Sell when you're ready</h2><p>List a card from your collection and take offers from other members. Card Niche is free right now.</p></div>
-    </div>
-    <div id="landGo"><button class="btn main" id="landJoin">Join Free</button> <button class="btn" id="landLogin">Log In</button><p class="note">Members also get past sales, prices by grade and known errors for each card.</p></div>
+    <section class="feat"><div class="say"><h2>A picture of every card, front and back</h2>
+        <p>Photograph a card and the player, year, brand and number get filled in for you. Got a big pile? Add a whole stack, one photo after another.</p>
+        <p>See what your collection is worth, what you paid, and download the full list any time.</p></div>
+      <div class="mock"><div class="mtop"><div><span>Estimated value</span><b class="gold">$1,284</b></div><div><span>Cards</span><b>312</b></div><div><span>Locations</span><b>12</b></div></div>
+        <div class="mrow"><svg class="pc" viewBox="0 0 100 140" aria-hidden="true"><use href="#kbase"/></svg><div><b>1987 Slugger #214</b><span>Baseball, near mint</span><span>Location: <i>Box J3</i></span></div><strong>$42</strong></div><div class="mrow"><svg class="pc" viewBox="0 0 100 140" aria-hidden="true"><use href="#khoop"/></svg><div><b>1996 Rookie #88</b><span>Basketball, graded 9</span><span>Location: <i>Safe</i></span></div><strong>$310</strong></div><div class="mrow"><svg class="pc" viewBox="0 0 100 140" aria-hidden="true"><use href="#kpuck"/></svg><div><b>2003 Goalie #31</b><span>Hockey, mint</span><span>Location: <i>Binder 2</i></span></div><strong>$18</strong></div>
+        <p class="eg">Example collection</p></div></section>
+    <section class="feat flip"><div class="say"><h2>Find any card in seconds</h2>
+        <p>Give every box, binder and shelf a name. When you need a card, type a few letters and Card Niche tells you exactly where you put it.</p></div>
+      <div class="mock"><div class="typed">slugger 1987</div><div class="rack"><div><b>H1</b></div><div><b>H2</b></div><div><b>H3</b></div><div><b>H4</b></div><div><b>J1</b></div><div><b>J2</b></div><div class=hit><svg class="pc" viewBox="0 0 100 140" aria-hidden="true"><use href="#kbase"/></svg><b>J3</b></div><div><b>J4</b></div><div><b>K1</b></div><div><b>K2</b></div><div><b>K3</b></div><div><b>K4</b></div></div><p class="ans">1987 Slugger #214 is in <i>Box J3</i></p></div></section>
+    <section class="feat"><div class="say"><h2>Buy and sell with collectors</h2>
+        <p>Put a card on the Market straight from your collection. Buyers send offers, you accept or decline, and you chat right here.</p>
+        <p>Hunting for something? Add it to your wishlist and we'll tell you when a member lists it.</p></div>
+      <div class="mock"><div class="mrow"><svg class="pc" viewBox="0 0 100 140" aria-hidden="true"><use href="#kfoot"/></svg><div><b>1974 Passer #12</b><span>Football, excellent</span><span>Listed on the Market</span></div><strong>$65</strong></div>
+        <div class="bub">Would you take $58? I can pay today.</div><div class="bub me">Deal. Sending it tomorrow.</div><p class="ans"><i>Offer accepted: $58</i></p><p class="eg">Example sale</p></div></section>
+    <section class="feat flip"><div class="say"><h2>One search checks everywhere</h2>
+        <p>Type a card or snap a photo to see prices, then go straight to that card on the big sites. No more looking it up five times.</p></div>
+      <div class="mock"><div class="typed">1996 rookie #88</div><div class="sites"><span>eBay sold</span><span>eBay for sale</span><span>SportsCardsPro</span><span>PriceCharting</span><span>TCGplayer</span><span>Mercari</span><span>MySlabs</span><span>Google</span></div></div></section>
+    <section id="also"><h2>Also in your free account</h2><ul><li><b>Set lookup</b>See what's in a set and which cards you still need.</li><li><b>Sold log</b>Keep track of what you sold and your profit.</li><li><b>Share your collection</b>Send friends one link. Your locations and what you paid stay private.</li><li><b>Wishlist alerts</b>Get a notification when a card you want is listed.</li></ul></section>
+    <div id="landGo"><h2>Your cards deserve better than a shoebox.</h2><div><button class="btn main" id="landJoin">Start My Collection</button> <button class="btn" id="landLogin">Log In</button></div></div>
     <svg viewBox="-52 -72 630 460" role="img" aria-label="Card Niche"><g id="logoStack" transform="skewY(-3) translate(0 14)"><defs><g id="lss"><g id="lsa"><path d="M74 24A42 50 0 1 0 74 76" transform="translate(94 4) rotate(-6 38 50) scale(1)"/><path d="M4 100L38 0L72 100M18 68H58" transform="translate(204 10) rotate(4 38 50) scale(0.96)"/><path d="M6 100V0H38A28 28 0 0 1 38 56H6M40 56L70 100" transform="translate(308 2) rotate(-4 38 50) scale(0.98)"/><path d="M6 0V100H26A50 50 0 0 0 26 0Z" transform="translate(412 -10) rotate(5 38 50) scale(1.04)"/></g><g id="lsb"><path d="M6 100V0L74 100V0" transform="translate(30 150) rotate(-5 38 50) scale(1.42)"/><path d="M6 0V100" transform="translate(182 176) rotate(5 38 50) scale(1.06)"/><path d="M74 24A42 50 0 1 0 74 76" transform="translate(226 164) rotate(-6 38 50) scale(1.1)"/><path d="M6 0V100M68 0V100M6 50H68" transform="translate(338 152) rotate(5 38 50) scale(1.14)"/><path d="M62 0H6V100H62M6 50H54" transform="translate(454 138) rotate(-5 38 50) scale(1.2)"/></g></g></defs><g fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#1f5fd0" stroke-width="54"><use href="#lss" x="-22.4" y="24"/><use href="#lss" x="-21" y="22.5"/><use href="#lss" x="-19.6" y="21"/><use href="#lss" x="-18.2" y="19.5"/><use href="#lss" x="-16.8" y="18"/><use href="#lss" x="-15.4" y="16.5"/><use href="#lss" x="-14" y="15"/><use href="#lss" x="-12.6" y="13.5"/><use href="#lss" x="-11.2" y="12"/><use href="#lss" x="-9.8" y="10.5"/><use href="#lss" x="-8.4" y="9"/><use href="#lss" x="-7" y="7.5"/><use href="#lss" x="-5.6" y="6"/><use href="#lss" x="-4.2" y="4.5"/><use href="#lss" x="-2.8" y="3"/><use href="#lss" x="-1.4" y="1.5"/></g><use href="#lss" stroke="#4a97ff" stroke-width="54"/><g fill="#000" stroke="#000"><use href="#lss" stroke-width="43"/><path d="M6 0V100H70L40 56Z" transform="translate(308 2) rotate(-4 38 50) scale(0.98)"/><path d="M6 0V100H68V0Z" transform="translate(338 152) rotate(5 38 50) scale(1.14)"/><path stroke="none" d="M140 100L245 100L345 95L440 85L475 145L345 160L265 175L185 185L132 150Z"/></g><g stroke="#7f9cc4" stroke-width="25"><use href="#lsa" x="-5" y="5.5"/><use href="#lsa" x="-4" y="4.4"/><use href="#lsa" x="-3" y="3.3"/><use href="#lsa" x="-2" y="2.2"/><use href="#lsa" x="-1" y="1.1"/></g><g stroke="#0f8578" stroke-width="25"><use href="#lsb" x="-5" y="5.5"/><use href="#lsb" x="-4" y="4.4"/><use href="#lsb" x="-3" y="3.3"/><use href="#lsb" x="-2" y="2.2"/><use href="#lsb" x="-1" y="1.1"/></g><use href="#lsa" stroke="#fff" stroke-width="25"/><use href="#lsb" stroke="#35dcc8" stroke-width="25"/><use href="#lsb" stroke="#fff" stroke-width="7"/></g></g></svg>
   </div>
   <section id="mine" hidden>
     <div class="titlebar"><h2 class="page">My Cards</h2><button class="btn main" id="addTop">Add a Card</button></div>
-    <p id="mineTotal"></p><p class="note" id="mineNote" role="status"></p><div id="flagBox"></div>
+    <div id="mineTotal"></div><p class="note" id="mineNote" role="status"></p><div id="flagBox"></div>
     <form class="find" id="find" role="search">
       <input id="q" class="field" type="search" aria-label="Find in My Cards" placeholder="Find in My Cards" autocomplete="off" enterkeyhint="search">
       <select id="place" aria-label="Location"></select><select id="game" aria-label="Sport or game"></select><select id="setPick" aria-label="Set"></select>
@@ -606,6 +644,6 @@ nav .text[aria-current=page]{border-color:var(--teal)}
   </form>
 </dialog>
 <script src="supabase.js"></script>
-<script src="app.js?v=32caf7f4"></script>
+<script src="app.js?v=b26328ab"></script>
 </body>
 </html>
