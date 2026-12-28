@@ -340,6 +340,11 @@ nav .text[aria-current=page]{border-color:var(--teal)}
 #landGo{margin-top:36px}#landGo .note{margin:14px 0 0;font-size:.92rem}
 @media(max-width:760px){#perks{grid-template-columns:1fr;gap:22px}}
 @media(max-width:560px){#showCards{gap:8px}#showCards button{padding:8px;border-radius:12px}#showCards b{font-size:1rem}#showCards span{font-size:.85rem}}
+/* Card page: the price sits right under the name. On phones it comes before the buttons. */
+#prices a:only-child img{display:none}#prices a:only-child b{font-size:1.5rem}
+#priceSec{margin-top:20px}#priceSec .prices{margin-top:12px}#priceSec+#wait{margin-top:24px}
+@media(max-width:560px){.sheet{display:flex;flex-direction:column;align-items:stretch;gap:0}.sheet>div{display:contents}
+#pic{order:1;width:100%;max-width:165px}#picNote{font-size:.85rem;margin:8px 0 0}#picNote{order:2}#name{order:3;margin-top:16px}#sub{order:4}#haveBox{order:5}#priceSec{order:6}#saveBox{order:7;margin-top:8px}#wantBox{order:8}#lensBox{order:9}#wait{order:10;margin-top:24px}#table{order:11}}
 </style>
 </head>
 <body>
@@ -548,11 +553,10 @@ nav .text[aria-current=page]{border-color:var(--teal)}
   <div id="out" hidden>
     <div class="sheet">
       <div><div id="pic"></div><p class="note" id="picNote"></p><div id="saveBox"></div><div id="wantBox"></div><div id="lensBox"></div></div>
-      <div><h2 id="name"></h2><p id="sub"></p><div id="haveBox"></div><div id="wait" aria-live="polite"></div><dl id="table"></dl></div>
+      <div><h2 id="name"></h2><p id="sub"></p><div id="haveBox"></div><section id="priceSec" hidden><h3>Game card market prices</h3><div class="prices" id="prices"></div><p class="note" id="priceNote"></p></section><div id="wait" aria-live="polite"></div><dl id="table"></dl></div>
     </div>
     <div id="more"></div>
     <section id="liveSec" hidden><h3>On eBay right now</h3><div class="prices" id="live"></div></section>
-    <section id="priceSec" hidden><h3>Game card market prices</h3><div class="prices" id="prices"></div><p class="note" id="priceNote"></p></section>
     <section id="linkSec"><h3>Search more sites</h3><ul class="links" id="links"></ul></section>
     <p class="note" id="reportNote" hidden></p>
   </div>
