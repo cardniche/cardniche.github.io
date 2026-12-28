@@ -321,6 +321,8 @@ nav .text[aria-current=page]{border-color:var(--teal)}
 .brand svg.small{display:block!important;width:auto!important;height:84px!important}
 @media(min-width:800px){.brand svg.small{height:104px!important}}
 @media(min-width:561px) and (max-width:800px){.row{grid-template-columns:1fr;gap:2px}}
+#shareNote{max-width:1100px;margin:0 auto;padding:0 20px}#shareNote:empty{display:none}footer{flex-wrap:wrap}
+#ownerNews{border:1px solid var(--teal);background:var(--panel);border-radius:14px;padding:16px;margin:16px 0}#ownerNews p{margin:0 0 8px}
 </style>
 </head>
 <body>
@@ -344,6 +346,7 @@ nav .text[aria-current=page]{border-color:var(--teal)}
   </nav>
 </header>
 <main>
+  <div id="ownerNews" role="status" hidden></div>
   <div id="top" hidden>
     <form class="search" id="web" role="search"><input id="webq" type="search" aria-label="Search any card" placeholder="Search online" autocomplete="off" enterkeyhint="search"><button type="button" class="ico" id="snapCamBtn" aria-label="Search by taking a photo" title="Take a photo"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button type="button" class="ico" id="snapGalBtn" aria-label="Search with a photo from your gallery" title="Choose from gallery"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5L6 20"/></svg></button><button class="ico go" aria-label="Search" title="Search"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg></button></form>
     
@@ -425,10 +428,58 @@ nav .text[aria-current=page]{border-color:var(--teal)}
       <p class="note" id="stackNote" role="status"></p><div id="stackList"></div>
       <button type="button" class="btn main" id="stackSave" style="margin-top:20px" hidden>Done</button>
     </form></section>
-  <section id="sold" hidden><h2 class="page">Sold cards</h2><p class="note">Cards you've sold or traded. Only you can see this.</p><div id="soldList" style="margin-top:16px"></div></section>
+  <section id="sold" hidden><h2 class="page">Sold cards</h2><p class="note">Cards you've sold. Only you can see this.</p><div id="soldList" style="margin-top:16px"></div></section>
   <section id="share" hidden><h2 class="page">Share collection</h2><p class="note">People with your link see each card's front photo, details, condition and quantity. They never see your email, locations, descriptions or what you paid.</p><div id="shareBox" style="margin-top:16px;max-width:560px"></div></section>
   <section id="shared" hidden><h2 class="page" id="sharedName"></h2><p class="note" id="sharedNote"></p><div class="prices" id="sharedList"></div><div id="sharedMore" style="margin-top:20px"></div></section>
   <section id="contact" hidden><h2 class="page">Contact us</h2><p class="note">Questions, problems or ideas? Your message goes to the site owner, who may use Google's AI service to help write the reply. Please leave out anything private, like passwords or card payment numbers.</p><div id="contactBox" style="margin-top:16px;max-width:680px"></div></section>
+  <section id="terms" hidden><h2 class="page">Terms</h2><div class="prose">
+    <p>Last updated December 27, 2026</p>
+    <p>These are the rules for using Card Niche. By joining or using the site, you agree to them.</p>
+    <h3>Who can use Card Niche</h3>
+    <ul>
+      <li>You must be at least 13 to have an account, and at least 18 to buy or sell.</li>
+      <li>Use your own email, keep your password private, and tell us if you think someone else is using your account.</li>
+    </ul>
+    <h3>Prices and card details are estimates</h3>
+    <ul>
+      <li>Values, past sales, card details and photo matches come from other websites and AI. They can be wrong, out of date or for a different version of the card.</li>
+      <li>They are not an appraisal, a grade, or a promise of what a card will sell for. Check for yourself before you buy, sell or insure a card.</li>
+    </ul>
+    <h3>Buying and selling</h3>
+    <ul>
+      <li>Deals are between members. Card Niche isn't the buyer or the seller.</li>
+      <li>Card Niche doesn't take payments, hold money, ship cards or check that cards are real. You agree on payment and shipping with each other.</li>
+      <li>We don't guarantee any member, card or deal, and we can't refund a deal. Use a payment method with buyer protection.</li>
+      <li>Only list cards you own and have the right to sell. Describe them honestly, including damage, repairs and reprints.</li>
+      <li>You are responsible for any taxes on what you sell.</li>
+    </ul>
+    <h3>Fees</h3>
+    <p>Card Niche is free right now. If we add fees later, we'll tell you first and ask you to agree before you're charged anything.</p>
+    <h3>What isn't allowed</h3>
+    <ul>
+      <li>Fake or stolen cards, scams, or misleading listings.</li>
+      <li>Threats, harassment, hate, sexual content or spam.</li>
+      <li>Sharing someone else's private information.</li>
+      <li>Breaking into the site, copying it with automated tools, or getting around its limits.</li>
+      <li>Anything against the law.</li>
+    </ul>
+    <h3>Your photos and posts</h3>
+    <p>They stay yours. You let Card Niche store them and show them where needed to run the site, such as on a listing you make. Only upload photos you have the right to use. The <a href="?view=privacy">privacy notice</a> explains who can see what.</p>
+    <h3>Removing content and closing accounts</h3>
+    <ul>
+      <li>We can remove listings or messages, or block accounts, that break these rules or put others at risk.</li>
+      <li>You can stop using the site at any time. To have your account deleted, send us a message.</li>
+    </ul>
+    <h3>No guarantees</h3>
+    <ul>
+      <li>Card Niche is provided as it is. It may have mistakes, go down, change or close, so keep your own copy of anything important. My Cards has a Download Spreadsheet button.</li>
+      <li>As far as the law allows, Card Niche and its owner aren't responsible for losses from using the site, relying on its prices, or deals between members. Nothing here takes away rights the law says you can't give up.</li>
+    </ul>
+    <h3>Changes to these terms</h3>
+    <p>We may update these terms. The date at the top will change, and we'll send members a notice about important changes.</p>
+    <h3>Questions</h3>
+    <button class="btn" id="termsContact">Contact the Site Owner</button>
+  </div></section>
   <section id="privacy" hidden><h2 class="page">Privacy</h2><div class="prose">
     <p>Last updated December 24, 2026</p>
     <h3>Your answer about activity data</h3>
@@ -437,7 +488,7 @@ nav .text[aria-current=page]{border-color:var(--teal)}
     <h3>What we store so the site can work</h3>
     <ul>
       <li>Your email address and an encrypted form of your password.</li>
-      <li>The cards you add: photos, details, description, location, dates, values and what you paid. Also your log of cards sold or traded.</li>
+      <li>The cards you add: photos, details, description, location, dates, values and what you paid. Also your log of cards sold.</li>
       <li>Market listings, offers, chat messages, your chat name, cards you want, and reports.</li>
       <li>How many card lookups you use each day, so the limits work.</li>
       <li>Your answers when you joined, and their dates.</li>
@@ -482,14 +533,14 @@ nav .text[aria-current=page]{border-color:var(--teal)}
     <p class="note" id="reportNote" hidden></p>
   </div>
 </main>
-<footer><button class="text" id="navContact">Contact Us</button><button class="text" id="navPrivacy">Privacy</button></footer>
+<div id="shareNote" class="note" role="status"></div>
+<footer><button class="text" id="navShare">Share Card Niche</button><button class="text" id="navContact">Contact Us</button><button class="text" id="navTerms">Terms</button><button class="text" id="navPrivacy">Privacy</button></footer>
 <dialog id="cardDlg" aria-labelledby="cardT"><div id="cardBox"></div><div class="foot"><span></span><button type="button" class="text" id="cardClose">Close</button></div></dialog>
 <dialog id="listDlg" aria-labelledby="listT">
   <form id="listForm">
-    <h2 id="listT">Sell or trade</h2><p id="listName"></p>
+    <h2 id="listT">Sell this card</h2><p id="listName"></p>
     <label class="check"><input type="radio" name="status" value="keep"><span>Just keep it in my collection</span></label>
     <label class="check"><input type="radio" name="status" value="sale"><span>List it for sale</span></label>
-    <label class="check"><input type="radio" name="status" value="trade"><span>List it for trade</span></label>
     <label id="fPrice">Asking price in US dollars<input type="number" id="price" min="0.01" max="9999999" step="0.01" inputmode="decimal"></label>
     <p class="note">Listed cards, and their front photos, can be seen by anyone who visits Card Niche. Your location and description stay private.</p>
     <p class="bad" id="listMsg" role="alert"></p>
@@ -500,8 +551,7 @@ nav .text[aria-current=page]{border-color:var(--teal)}
 <dialog id="soldDlg" aria-labelledby="soldT">
   <form id="soldForm">
     <h2 id="soldT">Mark as sold</h2><p id="soldName"></p>
-    <label class="check"><input type="radio" name="kind" value="sold" checked><span>Sold</span></label>
-    <label class="check"><input type="radio" name="kind" value="traded"><span>Traded</span></label>
+    <input type="radio" name="kind" value="sold" checked hidden>
     <label id="gotBox">What you got for it<input id="soldGot" maxlength="300"></label>
     <label id="qtyBox">How many<input type="number" id="soldQty" min="1" step="1" inputmode="numeric" required></label>
     <label><span id="soldL"></span><input type="number" id="soldAmount" min="0" max="9999999" step="0.01" inputmode="decimal"></label>
@@ -529,12 +579,13 @@ nav .text[aria-current=page]{border-color:var(--teal)}
         <p>Everything works the same if you decline. You can change your answer at any time.</p>
       </div>
     </div>
+    <p class="note" id="fTerms">By joining, you agree to the <a href="?view=terms" target="_blank" rel="noopener">Terms</a>.</p>
     <p id="msg" role="alert"></p>
     <button class="btn main" id="go"></button>
     <div class="foot"><button type="button" class="text" id="swap"></button><button type="button" class="text" id="close">Close</button></div>
   </form>
 </dialog>
 <script src="supabase.js"></script>
-<script src="app.js?v=d199a53a"></script>
+<script src="app.js?v=1bcef0e7"></script>
 </body>
 </html>

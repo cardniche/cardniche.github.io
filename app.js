@@ -122,6 +122,8 @@ function links(query, kind) {
     ["SportsCardsPro prices", "https://www.sportscardspro.com/search-products?type=prices&q=" + q, "sport"],
     ["PriceCharting prices", "https://www.pricecharting.com/search-products?type=prices&q=" + q, "game"],
     ["TCGplayer", "https://www.tcgplayer.com/search/all/product?q=" + q, "game"],
+    ["Mercari", "https://www.mercari.com/search/?keyword=" + q],
+    ["MySlabs graded cards", "https://myslabs.com/search/all/?q=" + q],
     ["Google", "https://www.google.com/search?q=" + q],
     ["Google Images", "https://www.google.com/search?udm=2&q=" + q],
     ["Bing Images", "https://www.bing.com/images/search?q=" + q],
@@ -505,7 +507,7 @@ function cardRow(item) {
     el("div", { className: "acts" }, act("Edit", () => openPage("edit", { item: item.id })), ...(item.card?.check && item.title !== UNNAMED ? [act("Looks Right", () => clearFlag(item))] : []),
       ...(busy?.working || item.title === UNNAMED ? [] : [act(item.value_high !== null ? "Update Value" : "Get Value", () => checkValue(item, true))]),
       act("Full Report", async () => { await signPics([item.photo_path]); openReport(item.search, item.card, pics.get(item.photo_path)?.url, true); }),
-      el("details", { className: "moreacts" }, el("summary", { className: "text", textContent: "More" }), act("Sell or Trade", () => openList(item, drawList)), act("Mark as Sold", () => openSold(item)), act("Delete", () => removeCard(item))))));
+      el("details", { className: "moreacts" }, el("summary", { className: "text", textContent: "More" }), act("Sell", () => openList(item, drawList)), act("Mark as Sold", () => openSold(item)), act("Delete", () => removeCard(item))))));
 }
 
 async function showPhotos(item) {
@@ -842,7 +844,7 @@ $("edForm").onsubmit = async (e) => {
 
 /* ---------- Page state ---------- */
 function clearPages() {
-  for (const p of ["top", "landing", "mine", "editor", "edForm", "market", "offers", "notices", "chat", "wish", "sets", "stack", "sold", "share", "shared", "contact", "privacy", "admin", "out", "priceSec", "liveSec", "reportNote"]) $(p).hidden = true;
+  for (const p of ["top", "landing", "mine", "editor", "edForm", "market", "offers", "notices", "chat", "wish", "sets", "stack", "sold", "share", "shared", "contact", "privacy", "terms", "admin", "out", "priceSec", "liveSec", "reportNote"]) $(p).hidden = true;
   for (const p of ["saveBox", "more", "wait", "table", "prices", "live", "edSaved", "status", "wantBox", "lensBox", "haveBox", "dupBox"]) $(p).replaceChildren();
 }
 function openPage(view, more = {}) {
@@ -859,7 +861,7 @@ function showPage(state) {
   if (url.get("share") && !view) return showShared(id, url.get("share"));
   if (view === "add") return showEditor(id, null, state?.preset);
   if (view === "edit") return showEditor(id, state?.item ?? url.get("id"));
-  const other = { market: showMarket, offers: showOffers, notices: showNotices, chat: (i) => showChat(i, state?.with, state?.draft), admin: showAdmin, privacy: showPrivacy, wishlist: showWish, sets: (i) => showSets(i, state?.game ?? url.get("game"), state?.set ?? url.get("set")), stack: showStack, sold: showSold, share: showShare, contact: showContact }[view];
+  const other = { market: showMarket, offers: showOffers, notices: showNotices, chat: (i) => showChat(i, state?.with, state?.draft), admin: showAdmin, privacy: showPrivacy, terms: () => { $("terms").hidden = false; }, wishlist: showWish, sets: (i) => showSets(i, state?.game ?? url.get("game"), state?.set ?? url.get("set")), stack: showStack, sold: showSold, share: showShare, contact: showContact }[view];
   if (other) return other(id);
   $("webq").value = ""; showHome(id);
 }
@@ -870,6 +872,8 @@ $("navMarket").onclick = () => openPage("market");
 $("navOffers").onclick = () => openPage("offers");
 $("navWish").onclick = $("toWish").onclick = () => openPage("wishlist");
 $("navPrivacy").onclick = () => openPage("privacy");
+$("navTerms").onclick = () => openPage("terms");
+$("termsContact").onclick = () => openPage("contact");
 $("navChat").onclick = () => openPage("chat");
 $("navNotices").onclick = () => openPage("notices");
 $("navAdmin").onclick = () => openPage("admin");
@@ -1485,7 +1489,7 @@ const picked = () => document.querySelector("[name=status]:checked")?.value ?? "
 const priceBox = () => { $("fPrice").hidden = picked() !== "sale"; $("price").required = picked() === "sale"; };
 function openList(item, done) {
   listing = { item, done }; $("listName").textContent = item.title; $("listMsg").textContent = "";
-  document.querySelector('[name=status][value="' + item.status + '"]').checked = true;
+  (document.querySelector('[name=status][value="' + item.status + '"]') ?? document.querySelector('[name=status][value=keep]')).checked = true;
   $("price").value = item.asking_price ?? ""; priceBox(); $("listDlg").showModal();
 }
 for (const r of document.querySelectorAll("[name=status]")) r.onchange = priceBox;
@@ -1603,7 +1607,7 @@ async function showAdmin(id) {
   if (error) return box.replaceChildren(message("Only the site owner can see this page."));
   const act = (t, fn, args, sure) => el("button", { className: "text", textContent: t, onclick: async () => { if (sure && !confirm(sure)) return; const { error } = await sb.rpc(fn, args); if (error) alert(plain(error)); else if (id === run) showAdmin(id); } });
   const mailLine = el("span", { textContent: "Checking" }); emailAlerts(id, mailLine);
-  box.replaceChildren(el("dl", { id: "stats" }, row("Members", d.members + " (" + d.new_members + " new this week)"), row("Cards in collections", d.cards), row("Listed on the Market", d.listings), row("Offers", d.offers + " (" + d.accepted + " accepted)"), row("Card searches this month", d.searches + " of about 330 free"), row("Email alerts", mailLine)),
+  box.replaceChildren(el("dl", { id: "stats" }, row("Members", d.members + " (" + d.new_members + " new this week)"), row("Cards in collections", d.cards), row("Listed on the Market", d.listings), row("Offers", d.offers + " (" + d.accepted + " accepted)"), row("Card searches this month", d.searches + " of about " + FREE_SEARCHES + " free (" + Math.floor(d.searches / FREE_SEARCHES * 100) + "%)"), row("Email alerts", mailLine)),
     ...messageEveryone(d.members), ...(sales ? [el("h3", { textContent: "Sales" }), el("dl", {}, row("Total sold", usd(+sales.total) ?? "$0")),
       ...sales.list.map((s) => el("p", { textContent: s.title + ": " + (s.amount ? usd(+s.amount) : "trade") + ", " + day(s.created_at) }))] : []),
     el("h3", { textContent: "Messages and reports" }),
@@ -1612,6 +1616,31 @@ async function showAdmin(id) {
     el("h3", { textContent: "Blocked members" }),
     ...(d.blocked.length ? d.blocked.map((m) => el("div", { className: "offer" }, el("p", { textContent: m.email + ", blocked " + day(m.blocked_at) }), act("Unblock", "admin_block", { p_user: m.user_id, p_item: null, p_block: false }))) : [el("p", { className: "note", textContent: "Nobody is blocked." })]),
     el("p", { className: "note", textContent: "To remove a listing or block its seller, open the card on the Market page." }));
+}
+
+/* ---------- Share the site ---------- */
+$("navShare").onclick = async () => {
+  const url = location.origin + "/", say = $("shareNote");
+  if (navigator.share) { try { await navigator.share({ title: "Card Niche", text: "Look up any trading card and keep track of your collection.", url }); return; } catch (e) { if (e.name === "AbortError") return; } }
+  try { await navigator.clipboard.writeText(url); say.textContent = "Link copied. Paste it into a message or post."; } catch { say.textContent = "Share this link: " + url; }
+};
+
+/* ---------- News for the owner: new members, and card searches running low. Only the owner's account can load these numbers. ---------- */
+const FREE_SEARCHES = 330, WARN_AT = [90, 75, 50]; // percent used
+let newsChecked = false;
+async function ownerNews() {
+  if (newsChecked) return; newsChecked = true;
+  const { data: d } = await sb.rpc("admin_stats"); if (!d || !admin) { newsChecked = false; return; }
+  const month = new Date().toISOString().slice(0, 7); let old = null;
+  try { old = JSON.parse(localStorage.getItem("cardniche-owner")); } catch { /* start fresh */ }
+  const pct = Math.floor(d.searches / FREE_SEARCHES * 100), level = WARN_AT.find((w) => pct >= w) ?? 0, warned = old?.month === month ? old.level : 0, joined = old ? d.members - old.members : 0, lines = [];
+  if (joined > 0) lines.push(joined + (joined === 1 ? " new member has" : " new members have") + " joined since you last checked. You have " + d.members + " in total.");
+  if (level > warned) lines.push("Card searches: " + d.searches + " of about " + FREE_SEARCHES + " free ones used this month (" + pct + "%)." + (level >= 90 ? " They're about to run out, so decide soon whether to pay for more." : ""));
+  const save = () => { try { localStorage.setItem("cardniche-owner", JSON.stringify({ members: d.members, month, level: Math.max(level, warned) })); } catch { /* shows again next time */ } };
+  if (!lines.length) return save();
+  const box = $("ownerNews"), hide = () => { save(); box.hidden = true; };
+  box.replaceChildren(...lines.map((t) => el("p", { textContent: t })), el("button", { type: "button", className: "btn", textContent: "See Admin", onclick: () => { hide(); openPage("admin"); } }), " ", el("button", { type: "button", className: "text", textContent: "Got It", onclick: hide }));
+  box.hidden = false;
 }
 
 /* ---------- Accounts ---------- */
@@ -1625,7 +1654,7 @@ const MODES = {
 function openDlg(m) {
   mode = m; const [t, b, s] = MODES[m];
   $("dlgT").textContent = t; $("go").textContent = b; $("swap").textContent = s; $("swap").hidden = !s;
-  $("fEmail").hidden = m === "reset"; $("fPass").hidden = m === "forgot"; $("fJoin").hidden = m !== "join";
+  $("fEmail").hidden = m === "reset"; $("fPass").hidden = m === "forgot"; $("fJoin").hidden = $("fTerms").hidden = m !== "join";
   $("email").required = m !== "reset"; $("pass").required = m !== "forgot"; for (const r of document.querySelectorAll("[name=data]")) { r.required = m === "join"; r.checked = false; }
   $("passL").textContent = m === "login" ? "Password" : "Password (6 characters or more)";
   $("pass").autocomplete = m === "login" ? "current-password" : "new-password"; $("pass").value = "";
@@ -1671,7 +1700,7 @@ async function comeOver(from = document.referrer) {
 sb.auth.onAuthStateChange((ev, s) => {
   session = s;
   $("login").hidden = $("join").hidden = !!s; $("logout").hidden = $("navMine").hidden = $("navAdd").hidden = $("navOffers").hidden = $("navNotices").hidden = $("navChat").hidden = $("navWish").hidden = !s;
-  if (!s) { admin = false; $("navAdmin").hidden = true; } else setTimeout(async () => { const { data } = await sb.rpc("is_admin"); admin = data === true; $("navAdmin").hidden = !admin; checkNotices(); }, 0); $("who").textContent = s?.user?.email ? "Logged in as " + s.user.email : "";
+  if (!s) { admin = newsChecked = false; $("navAdmin").hidden = $("ownerNews").hidden = true; } else setTimeout(async () => { const { data } = await sb.rpc("is_admin"); admin = data === true; $("navAdmin").hidden = !admin; checkNotices(); if (admin) ownerNews(); }, 0); $("who").textContent = s?.user?.email ? "Logged in as " + s.user.email : "";
   if (ev === "PASSWORD_RECOVERY") openDlg("reset");
   if (ev === "INITIAL_SESSION" && new URLSearchParams(location.search).has("moved")) { // sent here from the old address
     const u = new URL(location.href); u.searchParams.delete("moved"); history.replaceState(history.state, "", u.pathname + u.search + u.hash);
