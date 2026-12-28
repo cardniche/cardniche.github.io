@@ -323,6 +323,23 @@ nav .text[aria-current=page]{border-color:var(--teal)}
 @media(min-width:561px) and (max-width:800px){.row{grid-template-columns:1fr;gap:2px}}
 #shareNote{max-width:1100px;margin:0 auto;padding:0 20px}#shareNote:empty{display:none}footer{flex-wrap:wrap}
 #ownerNews{border:1px solid var(--teal);background:var(--panel);border-radius:14px;padding:16px;margin:16px 0}#ownerNews p{margin:0 0 8px}
+/* Home page for visitors */
+#landing:not([hidden]){display:block;padding:32px 0 20px}
+#landing svg{display:none}
+#landing h2{font-size:1.25rem;font-weight:700;margin:0 0 6px}
+#landing>p{max-width:640px;margin:0 0 20px}
+#tryRow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}#tryRow span{color:var(--soft)}
+#tryRow .btn{border-color:#2c8d84;color:var(--teal);white-space:normal;text-align:left}
+#showSec{margin-top:36px}#showSec .note{margin:12px 0 0;font-size:.92rem}
+#showCards{display:grid;grid-template-columns:repeat(3,minmax(0,220px));gap:16px;margin-top:14px}
+#showCards button{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;text-align:left;color:var(--ink);font:inherit;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
+#showCards button:hover{border-color:var(--teal)}
+#showCards img{width:100%;aspect-ratio:5/7;object-fit:contain;display:block;margin-bottom:10px}
+#showCards b{display:block;color:var(--gold);font-size:1.15rem;font-weight:700;overflow-wrap:anywhere}#showCards span{display:block;color:var(--soft);font-size:.92rem}
+#perks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:44px;padding-top:28px;border-top:1px solid var(--line)}#perks p{margin:0;font-size:1rem}
+#landGo{margin-top:36px}#landGo .note{margin:14px 0 0;font-size:.92rem}
+@media(max-width:760px){#perks{grid-template-columns:1fr;gap:22px}}
+@media(max-width:560px){#showCards{gap:8px}#showCards button{padding:8px;border-radius:12px}#showCards b{font-size:1rem}#showCards span{font-size:.85rem}}
 </style>
 </head>
 <body>
@@ -348,15 +365,22 @@ nav .text[aria-current=page]{border-color:var(--teal)}
 <main>
   <div id="ownerNews" role="status" hidden></div>
   <div id="top" hidden>
-    <form class="search" id="web" role="search"><input id="webq" type="search" aria-label="Search any card" placeholder="Search online" autocomplete="off" enterkeyhint="search"><button type="button" class="ico" id="snapCamBtn" aria-label="Search by taking a photo" title="Take a photo"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button type="button" class="ico" id="snapGalBtn" aria-label="Search with a photo from your gallery" title="Choose from gallery"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5L6 20"/></svg></button><button class="ico go" aria-label="Search" title="Search"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg></button></form>
+    <form class="search" id="web" role="search"><input id="webq" type="search" aria-label="Search any card" placeholder="Search any card" autocomplete="off" enterkeyhint="search"><button type="button" class="ico" id="snapCamBtn" aria-label="Search by taking a photo" title="Take a photo"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button type="button" class="ico" id="snapGalBtn" aria-label="Search with a photo from your gallery" title="Choose from gallery"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5L6 20"/></svg></button><button class="ico go" aria-label="Search" title="Search"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg></button></form>
     
     <input id="snapCam" type="file" accept="image/*" capture="environment" hidden><input id="snapGal" type="file" accept="image/*" hidden>
     <div id="status" role="status"></div>
   </div>
-  <div id="landing" hidden><div>
-    <h1>Know what cards you have and <span class="pop">where they are</span></h1>
-    <p>Take a photo of the front and back. Card Niche fills in the card's details, you say where you're keeping it, and it's saved to your inventory.</p>
-    <button class="btn main" id="landJoin">Join Free</button> <button class="btn" id="landLogin">Log In</button></div>
+  <div id="landing" hidden>
+    <h1>Look up any trading card. <span class="pop">Keep track of every one you own.</span></h1>
+    <p>Type a name or snap a photo to see what a card sells for and where to buy it. Save yours, and never forget which box it's in.</p>
+    <div id="tryRow"><span>Try one:</span><button type="button" class="btn try">dark charizard</button><button type="button" class="btn try">mewtwo ex</button><button type="button" class="btn try">lightning bolt magic 2010</button></div>
+    <section id="showSec" hidden><h2>Real prices, right now</h2><div id="showCards"></div><p class="note">Market prices for ungraded cards. Tap one to see more.</p></section>
+    <div id="perks">
+      <div><h2>One search, every place</h2><p>Sports cards, Pokémon, Magic and Yu-Gi-Oh. See prices here, with links straight to the card on eBay, Mercari, TCGplayer and more.</p></div>
+      <div><h2>Your collection, organized</h2><p>Photograph the front and back and we'll fill in the details. Add the box, binder or shelf it's in, and find it in seconds.</p></div>
+      <div><h2>Sell when you're ready</h2><p>List a card from your collection and take offers from other members. Card Niche is free right now.</p></div>
+    </div>
+    <div id="landGo"><button class="btn main" id="landJoin">Join Free</button> <button class="btn" id="landLogin">Log In</button><p class="note">Members also get past sales, prices by grade and known errors for each card.</p></div>
     <svg viewBox="-52 -72 630 460" role="img" aria-label="Card Niche"><g id="logoStack" transform="skewY(-3) translate(0 14)"><defs><g id="lss"><g id="lsa"><path d="M74 24A42 50 0 1 0 74 76" transform="translate(94 4) rotate(-6 38 50) scale(1)"/><path d="M4 100L38 0L72 100M18 68H58" transform="translate(204 10) rotate(4 38 50) scale(0.96)"/><path d="M6 100V0H38A28 28 0 0 1 38 56H6M40 56L70 100" transform="translate(308 2) rotate(-4 38 50) scale(0.98)"/><path d="M6 0V100H26A50 50 0 0 0 26 0Z" transform="translate(412 -10) rotate(5 38 50) scale(1.04)"/></g><g id="lsb"><path d="M6 100V0L74 100V0" transform="translate(30 150) rotate(-5 38 50) scale(1.42)"/><path d="M6 0V100" transform="translate(182 176) rotate(5 38 50) scale(1.06)"/><path d="M74 24A42 50 0 1 0 74 76" transform="translate(226 164) rotate(-6 38 50) scale(1.1)"/><path d="M6 0V100M68 0V100M6 50H68" transform="translate(338 152) rotate(5 38 50) scale(1.14)"/><path d="M62 0H6V100H62M6 50H54" transform="translate(454 138) rotate(-5 38 50) scale(1.2)"/></g></g></defs><g fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#1f5fd0" stroke-width="54"><use href="#lss" x="-22.4" y="24"/><use href="#lss" x="-21" y="22.5"/><use href="#lss" x="-19.6" y="21"/><use href="#lss" x="-18.2" y="19.5"/><use href="#lss" x="-16.8" y="18"/><use href="#lss" x="-15.4" y="16.5"/><use href="#lss" x="-14" y="15"/><use href="#lss" x="-12.6" y="13.5"/><use href="#lss" x="-11.2" y="12"/><use href="#lss" x="-9.8" y="10.5"/><use href="#lss" x="-8.4" y="9"/><use href="#lss" x="-7" y="7.5"/><use href="#lss" x="-5.6" y="6"/><use href="#lss" x="-4.2" y="4.5"/><use href="#lss" x="-2.8" y="3"/><use href="#lss" x="-1.4" y="1.5"/></g><use href="#lss" stroke="#4a97ff" stroke-width="54"/><g fill="#000" stroke="#000"><use href="#lss" stroke-width="43"/><path d="M6 0V100H70L40 56Z" transform="translate(308 2) rotate(-4 38 50) scale(0.98)"/><path d="M6 0V100H68V0Z" transform="translate(338 152) rotate(5 38 50) scale(1.14)"/><path stroke="none" d="M140 100L245 100L345 95L440 85L475 145L345 160L265 175L185 185L132 150Z"/></g><g stroke="#7f9cc4" stroke-width="25"><use href="#lsa" x="-5" y="5.5"/><use href="#lsa" x="-4" y="4.4"/><use href="#lsa" x="-3" y="3.3"/><use href="#lsa" x="-2" y="2.2"/><use href="#lsa" x="-1" y="1.1"/></g><g stroke="#0f8578" stroke-width="25"><use href="#lsb" x="-5" y="5.5"/><use href="#lsb" x="-4" y="4.4"/><use href="#lsb" x="-3" y="3.3"/><use href="#lsb" x="-2" y="2.2"/><use href="#lsb" x="-1" y="1.1"/></g><use href="#lsa" stroke="#fff" stroke-width="25"/><use href="#lsb" stroke="#35dcc8" stroke-width="25"/><use href="#lsb" stroke="#fff" stroke-width="7"/></g></g></svg>
   </div>
   <section id="mine" hidden>
@@ -508,7 +532,7 @@ nav .text[aria-current=page]{border-color:var(--teal)}
       <li>Google's AI service may help the site owner write a reply to a message you send us. Email addresses and long numbers are taken out first. Google may use the rest to improve its products, so leave out anything private.</li>
       <li>If you contact us or send a report, an email service (Resend) may deliver it to the site owner, with your email address when you contact us.</li>
       <li>Web search and card price services receive the card's name and details, not your name or email.</li>
-      <li>The Look Up a Set page gets card lists from TCGdex, Scryfall and YGOPRODeck. They receive the set you open and can see your internet address, but not your name, email or saved cards.</li>
+      <li>The home page, card searches and the Look Up a Set page get prices and card lists from TCGdex, Scryfall and YGOPRODeck. They receive the card or set you look up and can see your internet address, but not your name, email or saved cards.</li>
       <li>Pictures and links from other sites load from those sites, which can see your internet address, as with any website.</li>
     </ul>
     <p>There are no ads or tracking tools on this site. It uses your browser's storage only to keep you logged in.</p>
@@ -586,6 +610,6 @@ nav .text[aria-current=page]{border-color:var(--teal)}
   </form>
 </dialog>
 <script src="supabase.js"></script>
-<script src="app.js?v=1bcef0e7"></script>
+<script src="app.js?v=40d408f5"></script>
 </body>
 </html>

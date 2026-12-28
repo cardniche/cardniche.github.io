@@ -427,11 +427,21 @@ async function signPics(paths) {
   for (const d of data ?? []) if (d.signedUrl) pics.set(d.path, { url: d.signedUrl, at: Date.now() });
 }
 
+/* Real cards with today's prices, for people who haven't joined. A card that can't be loaded is left out. */
+let examples = null;
+async function showExamples() {
+  const poke = async (id, query) => { const c = await getJSON("https://api.tcgdex.net/v2/en/cards/" + id); return { query, name: c.name, set: c.set.name, img: c.image && c.image + "/low.webp", price: Object.values(c.pricing?.tcgplayer ?? {}).find((v) => v?.marketPrice > 0)?.marketPrice }; };
+  const mtg = async (path, query) => { const c = await getJSON("https://api.scryfall.com/cards/" + path); return { query, name: c.name, set: c.set_name, img: c.image_uris?.normal, price: +c.prices.usd }; };
+  examples ??= Promise.all([poke("base1-4", "charizard base set"), mtg("2ed/233", "black lotus unlimited"), poke("base1-58", "pikachu 58/102")].map((p) => p.catch(() => null))).then((l) => l.filter((c) => c?.img && c.price > 0));
+  const list = await examples; if (!list.length) { examples = null; return; }
+  $("showCards").replaceChildren(...list.map((c) => el("button", { type: "button", onclick: () => { snap = null; openReport(c.query, null); } }, el("img", { src: c.img, alt: c.name + " card", referrerPolicy: "no-referrer" }), el("b", { textContent: money(c.price) }), el("div", { textContent: c.name }), el("span", { textContent: c.set }))));
+  $("showSec").hidden = false;
+}
 async function showHome(id) {
   const { data } = await sb.auth.getSession(); session = data.session;
   if (id !== run) return;
   $("top").hidden = false; $("landing").hidden = !!session; $("mine").hidden = !session;
-  if (!session) return;
+  if (!session) return showExamples();
   if (!cards) {
     $("mineList").replaceChildren(el("p", { className: "wait", textContent: "Loading your cards…" }));
     try { await ensureCards(); }
@@ -1719,5 +1729,6 @@ function showPass(on) {
 $("eye").onclick = () => { showPass($("pass").type === "password"); $("pass").focus(); };
 $("dlg").addEventListener("close", () => { if ($("dlg").open) return; showPass(false); $("pass").value = ""; }); // can arrive late, after the box was opened again
 $("landJoin").onclick = () => openDlg("join");
+for (const b of document.querySelectorAll("#tryRow .try")) b.onclick = () => { snap = null; openReport(b.textContent, null); };
 $("landLogin").onclick = () => openDlg("login");
 showPage(null);
