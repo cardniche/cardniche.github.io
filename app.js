@@ -94,7 +94,7 @@ function showReportPage(query, card, pic, own) {
   if (mine) { const n = el("p", { className: "note" }); $("lensBox").replaceChildren(el("button", { className: "btn", textContent: "Match Photo on Google", onclick: () => lens(mine.canvas, n) }), n); }
   wantButton(query);
   if (card?.confidence && String(card.confidence).toLowerCase() !== "high") topSay("We're not fully sure about this one. If it's wrong, fix the name in the search box.");
-  links(query, s(card?.sport_or_game));
+  links(query, s(card?.sport_or_game) || (BRANDS.test(query) ? "sports" : ""));
   prices(id, query, card);
   report(id, query, card);
 }
@@ -163,26 +163,97 @@ async function yugioh(name, number) {
   return sets.map((s) => ({ name: c.name, sub: s.set_name + " " + s.set_code + ", " + s.set_rarity, price: +s.set_price > 0 ? [{ k: "", v: +s.set_price }] : [], href: c.ygoprodeck_url }));
 }
 
+/* A typed search can hold the name, set, number, year and grade in any order. Every run of words is tried as the card's name,
+   and a match only counts when the other words fit that card's set and number. */
+const words = (v) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f'\u2018\u2019]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
+const EXTRA = /^((19|20)\d\d|1st|first|ed|edition|shadowless|unlimited|holo|holofoil|foil|reverse|rookie|rc|near|mint|nm|raw|ungraded|graded|rare|english|tcg|ccg|card|cards|set|the|trading|game)$/;
+const BRANDS = /\b(topps|fleer|upper deck|donruss|panini|bowman|prizm|o-?pee-?chee)\b/i;
+function readQuery(query) {
+  let q = query.replace(/[\u2018\u2019]/g, "'").replace(/\b(psa|bgs|bvg|cgc|sgc|tag)\s*\d+(\.5)?\b/gi, " "), number = "", total = "", soft = false;
+  const take = (r) => { const m = q.match(r); if (m) q = q.replace(m[0], " "); return m; };
+  let m = take(/#?\b([a-z]{0,5}\d+[a-z]?)\s?\/\s?([a-z]{0,5}\d+)\b/i); if (m) [, number, total] = m;
+  else if ((m = take(/\b[a-z0-9]{2,5}-[a-z]{0,4}\d{1,3}\b/i))) number = m[0];
+  else if ((m = take(/#\s?([a-z]{0,5}-?\d+[a-z]?)\b/i))) number = m[1];
+  else if ((m = q.match(/\D\s+(\d{1,3})\s*$/))) { number = m[1]; soft = true; q = q.replace(/\d+\s*$/, ""); }
+  return { list: q.replace(/[,;:()"|]/g, " ").split(/\s+/).filter(Boolean).slice(0, 9), number, total: num(total), soft };
+}
+/* The Pokemon list only finds names with the right capitals, so phone typing like "dark charizard" is put right here. */
+function spellings(run) {
+  const t = run.map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase()), last = t.at(-1), head = t.slice(0, -1).join(" "), all = [run.join(" "), t.join(" ")];
+  if (head && /^(ex|gx|v|vmax|vstar)$/i.test(last)) all.push(head + " " + last.toUpperCase(), head + "-" + last.toUpperCase(), head + " " + last.toLowerCase());
+  if (t.length > 1 && /[a-z]s$/.test(t[0]) && !t[0].includes("'")) all.push([t[0].slice(0, -1) + "'s", ...t.slice(1)].join(" "));
+  return all;
+}
+function nameRuns(list) {
+  const out = [];
+  for (let i = 0; i < list.length; i++) for (let j = i + 1; j <= list.length; j++) { const r = list.slice(i, j); if (!r.every((w) => EXTRA.test(w.toLowerCase()))) out.push(r); }
+  return out;
+}
+/* The words left over once the card's name is taken out. Null when the name isn't in the search. */
+function leftover(all, name) {
+  const n = words(name); if (!n.length) return null;
+  for (let i = 0; i + n.length <= all.length; i++) if (n.every((w, k) => all[i + k] === w)) return [...all.slice(0, i), ...all.slice(i + n.length)];
+  return null;
+}
+/* How well a card fits: null for no, otherwise higher is better. */
+function fit(ask, all, name, set, number, total) {
+  const rest = leftover(all, name); if (!rest) return null;
+  if (ask.number && num(number) !== num(ask.number)) return null;
+  const s = words(set), must = rest.filter((w) => !EXTRA.test(w)), sameTotal = !!ask.total && num(total) === ask.total;
+  if (!must.every((w) => s.includes(w)) && !sameTotal) return null;
+  const said = rest.filter((w) => s.includes(w)).length;
+  return (sameTotal ? 1000 : 0) + (said ? said * 20 - s.filter((w) => !rest.includes(w)).length : 0);
+}
+let pokeSets = null;
+async function findPokemon(ask, runs, all) {
+  const list = await getJSON("https://api.tcgdex.net/v2/en/cards?name=" + encodeURIComponent("eq:" + [...new Set(runs.flatMap(spellings))].join("|")));
+  if (!list.length) return [];
+  pokeSets ??= getJSON("https://api.tcgdex.net/v2/en/sets").catch((e) => { pokeSets = null; throw e; });
+  const sets = new Map((await pokeSets).map((x) => [x.id, x]));
+  const hits = list.filter((c) => !/^([A-Z]\d|P-)/.test(c.id)).map((c) => { const x = sets.get(c.id.slice(0, -String(c.localId).length - 1)); return { c, score: fit(ask, all, c.name, x?.name, c.localId, x?.cardCount?.official) }; }).filter((h) => h.score !== null);
+  const top = Math.max(...hits.map((h) => h.score));
+  const full = await Promise.all(hits.filter((h) => h.score === top).sort((x, y) => !!y.c.image - !!x.c.image).slice(0, 24).map((h) => getJSON("https://api.tcgdex.net/v2/en/cards/" + encodeURIComponent(h.c.id)).catch(() => null)));
+  return full.filter(Boolean).map((c) => ({ score: top, img: c.image && c.image + "/low.webp", name: c.name, sub: c.set.name + " #" + c.localId,
+    price: Object.entries(c.pricing?.tcgplayer ?? {}).filter(([, v]) => v?.marketPrice > 0).map(([k, v]) => ({ k: k.replace(/-/g, " "), v: v.marketPrice })),
+    href: "https://www.tcgplayer.com/search/pokemon/product?q=" + encodeURIComponent(c.name + " " + c.set.name) }));
+}
+async function findMagic(ask, runs, all) {
+  const names = [...new Set(runs.map((r) => '!"' + r.join(" ").replace(/"/g, "") + '"'))];
+  const r = await getJSON("https://api.scryfall.com/cards/search?unique=prints&order=released&q=" + encodeURIComponent("(" + names.join(" or ") + ") game:paper"));
+  return r.data.map((c) => ({ score: fit(ask, all, c.name.split(" // ")[0], c.set_name, c.collector_number), img: (c.image_uris ?? c.card_faces?.[0]?.image_uris)?.normal, name: c.name, sub: c.set_name + " #" + c.collector_number,
+    price: [["regular", c.prices.usd], ["foil", c.prices.usd_foil]].filter((p) => p[1] > 0).map(([k, v]) => ({ k, v: +v })), href: c.scryfall_uri }));
+}
+async function findYugioh(ask, runs, all) {
+  const r = await getJSON("https://db.ygoprodeck.com/api/v7/cardinfo.php?name=" + encodeURIComponent([...new Set(runs.map((x) => x.join(" ")))].join("|")));
+  return r.data.flatMap((c) => (c.card_sets ?? []).map((s) => ({ score: fit(ask, all, c.name, s.set_name, s.set_code), name: c.name, sub: s.set_name + " " + s.set_code + ", " + s.set_rarity,
+    price: +s.set_price > 0 ? [{ k: "", v: +s.set_price }] : [], href: c.ygoprodeck_url })));
+}
+async function typedMatches(query) {
+  const has = (r) => r.test(query), named = has(/pok[e\u00e9]mon/i) ? [findPokemon] : has(/\b(mtg|magic:? the gathering)\b|^magic | magic$/i) ? [findMagic] : has(/yu-?gi-?oh/i) ? [findYugioh] : null;
+  if (!named && BRANDS.test(query)) return []; // a sports card: these lists only have game cards
+  const ask = readQuery(query.replace(/pok[e\u00e9]mon|\bmtg\b|magic:? the gathering|yu-?gi-?oh!?/gi, " ").replace(named?.[0] === findMagic ? /^\s*magic | magic\s*$/gi : /$^/, " "));
+  const look = async (a) => {
+    const runs = nameRuns(a.list); if (!runs.length) return [];
+    const got = (await Promise.all((named ?? [findPokemon, findMagic, findYugioh]).map((f) => f(a, runs, words(a.list.join(" "))).catch(() => [])))).flat().filter((c) => c.score !== null);
+    const top = Math.max(...got.map((c) => c.score)); return got.filter((c) => c.score === top);
+  };
+  let got = await look(ask);
+  if (!got.length && ask.soft) got = await look({ ...ask, list: [...ask.list, ask.number], number: "", soft: false }); // "Base Set 2": the number was part of a name
+  return got;
+}
+
 async function gameMatches(query, card) {
-  let name, number = "", set = "", jobs;
-  if (card) {
-    const g = String(card.sport_or_game ?? "");
-    name = String(card.player_or_character ?? "").trim(); number = String(card.card_number ?? "").trim(); set = String(card.set ?? "").trim();
-    jobs = /pok/i.test(g) ? [pokemon] : /magic|mtg|gathering/i.test(g) ? [magic] : /yu-?gi/i.test(g) ? [yugioh] : [];
-  } else {
-    const has = (r) => r.test(query);
-    jobs = has(/pok[eé]mon/i) ? [pokemon] : has(/\b(mtg|magic)\b/i) ? [magic] : has(/yu-?gi-?oh/i) ? [yugioh] : [pokemon, magic, yugioh];
-    name = query.replace(/pok[eé]mon|\bmtg\b|magic:? the gathering|yu-?gi-?oh!?|\bcards?\b/gi, " ").replace(/\s+/g, " ").trim();
-    if (jobs.length === 1 && jobs[0] === magic) name = name.replace(/^magic | magic$/i, "");
-    const m = name.match(/^(.*\D)\s+#?(\d+)(\/\d+)?$/); if (m) { name = m[1].trim(); number = m[2]; }
-  }
+  if (!card) return typedMatches(query);
+  const g = String(card.sport_or_game ?? ""), name = String(card.player_or_character ?? "").trim(), number = String(card.card_number ?? "").trim(), set = String(card.set ?? "").trim();
+  const jobs = /pok/i.test(g) ? [pokemon] : /magic|mtg|gathering/i.test(g) ? [magic] : /yu-?gi/i.test(g) ? [yugioh] : [];
   if (!name || !jobs.length) return [];
   return (await Promise.all(jobs.map((f) => f(name, number, set).catch(() => [])))).flat().filter((c) => c.price.length);
 }
 
 async function prices(id, query, card) {
-  const got = await gameMatches(query, card);
-  if (id !== run || !got.length) return;
+  const found = await gameMatches(query, card), got = found.filter((c) => c.price.length);
+  if (id !== run || !found.length) return;
+  if (!got.length) return picture([found.find((c) => c.img)?.img], "Closest match found online. Your version may differ.", 1);
   $("prices").replaceChildren(...got.slice(0, 12).map((c) => {
     const lo = Math.min(...c.price.map((p) => p.v)), hi = Math.max(...c.price.map((p) => p.v));
     const a = el("a", { href: c.href, target: "_blank", rel: "noopener" });
@@ -191,9 +262,9 @@ async function prices(id, query, card) {
     if (c.price.length > 1) a.append(el("span", { textContent: c.price.map((p) => p.k + " " + usd(p.v)).join(", ") }));
     return a;
   }));
-  $("priceNote").textContent = "Market prices for ungraded cards. Condition and grade can change the value a lot.";
+  $("priceNote").textContent = "Market prices for ungraded cards. Condition and grade can change the value a lot." + (/\b(1st|first ed|shadowless|error|misprint|psa|bgs|cgc|sgc)\b/i.test(query) ? " These prices may not be for the version or grade you searched for." : "") + (got.length > 12 ? " Showing 12 of " + got.length + " matches. Add the set or card number to narrow it down." : "");
   $("priceSec").hidden = false;
-  picture([got[0].img], "Closest match found online. Your version may differ.", 1);
+  picture([got.find((c) => c.img)?.img], "Closest match found online. Your version may differ.", 1);
 }
 
 /* ---------- Card report: everything found online, on one page ---------- */
@@ -205,7 +276,7 @@ async function report(id, query, card) {
   $("wait").replaceChildren(el("p", { className: "wait", textContent: "Loading…" }));
   const { data } = await sb.auth.getSession(); session = data.session;
   if (id !== run) return;
-  if (!session) return $("wait").replaceChildren(message("Log in or join free to see this card's full data.", ["Log In", () => openDlg("login")], ["Join Free", () => openDlg("join")]));
+  if (!session) return $("wait").replaceChildren(message("Log in or join free for this card's full report: past sales, prices by grade, versions and errors.", ["Log In", () => openDlg("login")], ["Join Free", () => openDlg("join")]));
   haveIt(id, query, card); loadCard(id, query, card); loadListings(id, query, card);
 }
 
@@ -1513,8 +1584,8 @@ async function showAdmin(id) {
   const act = (t, fn, args, sure) => el("button", { className: "text", textContent: t, onclick: async () => { if (sure && !confirm(sure)) return; const { error } = await sb.rpc(fn, args); if (error) alert(plain(error)); else if (id === run) showAdmin(id); } });
   const mailLine = el("span", { textContent: "Checking" }); emailAlerts(id, mailLine);
   box.replaceChildren(el("dl", { id: "stats" }, row("Members", d.members + " (" + d.new_members + " new this week)"), row("Cards in collections", d.cards), row("Listed on the Market", d.listings), row("Offers", d.offers + " (" + d.accepted + " accepted)"), row("Card searches this month", d.searches + " of about 330 free"), row("Email alerts", mailLine)),
-    ...messageEveryone(d.members), ...(sales ? [el("h3", { textContent: "Sales" }), el("dl", {}, row("Total sold", usd(+sales.total) ?? "$0"), row("Your 2% fee", (usd(+sales.fees) ?? "$0") + " (not collected until payments are added)")),
-      ...sales.list.map((s) => el("p", { textContent: s.title + ": " + (s.amount ? usd(+s.amount) + ", fee " + usd(+s.fee) : "trade") + ", " + day(s.created_at) }))] : []),
+    ...messageEveryone(d.members), ...(sales ? [el("h3", { textContent: "Sales" }), el("dl", {}, row("Total sold", usd(+sales.total) ?? "$0")),
+      ...sales.list.map((s) => el("p", { textContent: s.title + ": " + (s.amount ? usd(+s.amount) : "trade") + ", " + day(s.created_at) }))] : []),
     el("h3", { textContent: "Messages and reports" }),
     ...(d.reports.length ? d.reports.map((r) => el("div", { className: "offer" }, el("p", {}, el("b", { textContent: r.what }), (r.what === "Message to you" ? ". From " : ". About ") + r.email + ", " + day(r.made_at)), el("p", { textContent: r.reason }), el("div", { className: "acts" },
       ...(r.item_id ? [act("Remove Listing", "admin_remove_listing", { p_item: r.item_id }, "Take this card off the Market?")] : []), ...(r.what === "Message to you" ? [] : [act("Block Member", "admin_block", { p_user: r.about, p_item: null, p_block: true }, "Block " + r.email + " from the Market and Chat?")]), act("Mark Done", "admin_close_report", { p_id: r.id }), ...(r.what === "Message to you" ? [replyTo(r, id)] : [])))) : [el("p", { className: "note", textContent: "Nothing to look at." })]),
@@ -1535,7 +1606,7 @@ function openDlg(m) {
   mode = m; const [t, b, s] = MODES[m];
   $("dlgT").textContent = t; $("go").textContent = b; $("swap").textContent = s; $("swap").hidden = !s;
   $("fEmail").hidden = m === "reset"; $("fPass").hidden = m === "forgot"; $("fJoin").hidden = m !== "join";
-  $("email").required = m !== "reset"; $("pass").required = m !== "forgot"; $("fee").required = m === "join"; for (const r of document.querySelectorAll("[name=data]")) { r.required = m === "join"; r.checked = false; }
+  $("email").required = m !== "reset"; $("pass").required = m !== "forgot"; for (const r of document.querySelectorAll("[name=data]")) { r.required = m === "join"; r.checked = false; }
   $("passL").textContent = m === "login" ? "Password" : "Password (6 characters or more)";
   $("pass").autocomplete = m === "login" ? "current-password" : "new-password"; $("pass").value = "";
   note(""); showPass(false); $("go").hidden = false; if (!$("dlg").open) $("dlg").showModal();
@@ -1555,7 +1626,7 @@ $("auth").onsubmit = async (e) => {
   try {
     let r;
     if (mode === "login") r = await sb.auth.signInWithPassword({ email, password });
-    if (mode === "join") r = await sb.auth.signUp({ email, password, options: { emailRedirectTo: back, data: { agreed_fee: true, data_sharing: document.querySelector("[name=data]:checked").value } } });
+    if (mode === "join") r = await sb.auth.signUp({ email, password, options: { emailRedirectTo: back, data: { agreed_fee: false, data_sharing: document.querySelector("[name=data]:checked").value } } });
     if (mode === "forgot") r = await sb.auth.resetPasswordForEmail(email, { redirectTo: back });
     if (mode === "reset") r = await sb.auth.updateUser({ password });
     if (r.error) return note(r.error.code === "invalid_credentials" ? "That email and password don't match a Card Niche account. Use the eye to check your password, or choose Forgot password." : r.error.message, true);
