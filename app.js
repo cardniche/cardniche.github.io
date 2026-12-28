@@ -1443,7 +1443,7 @@ async function showShared(id, token, skip = 0) {
 async function showContact(id) {
   const { data: s } = await sb.auth.getSession(); session = s.session; if (id !== run) return;
   $("contact").hidden = false; const box = $("contactBox");
-  if (!session) return box.replaceChildren(message("Log in to send a message, so we know who to answer.", ["Log In", () => openDlg("login")], ["Join Free", () => openDlg("join")]));
+  if (!session) return box.replaceChildren(message("Log in to send a message here, or write to cardnicheapp@gmail.com.", ["Log In", () => openDlg("login")], ["Join Free", () => openDlg("join")]));
   const text = el("textarea", { rows: 6, minLength: 3, maxLength: 2000, required: true, ariaLabel: "Your message" }), msg = el("p", { role: "status" }), send = el("button", { className: "btn main", textContent: "Send Message" });
   box.replaceChildren(el("form", { onsubmit: async (e) => {
     e.preventDefault(); send.disabled = true; const { error } = await sb.rpc("contact_owner", { p_text: text.value }); send.disabled = false; if (id !== run) return;
@@ -1550,10 +1550,10 @@ function openListing(c, line, q, pic) {
   const run1 = async (fn, args, sure) => { if (sure && !confirm(sure)) return; const { error } = await sb.rpc(fn, args); if (error) return tell(plain(error), true); $("cardDlg").close(); openPage("market"); };
   box.replaceChildren(...(pic ? [el("img", { src: pic, alt: "Photo of the card" })] : []), el("h2", { id: "cardT", textContent: c.title }), el("p", { textContent: line }),
     el("p", { className: "worth" }, el("b", { textContent: forSale ? usd(+c.asking_price) : "For trade" })), msg,
-    ...(c.mine ? [el("p", { textContent: "This is your listing. Change it in My Collection." })] : [form]),
+    ...(c.mine ? [el("p", { textContent: "This is your listing. Change it in My Cards." })] : [form]),
     el("div", { className: "acts" }, act("See Card Data", () => { $("cardDlg").close(); photo = null; search(q, null); }),
       ...(c.mine ? [] : [act("Report", async () => { if (!session) { $("cardDlg").close(); return openDlg("login"); } const r = prompt("What's wrong with this listing?"); if (!r?.trim()) return; const { error } = await sb.rpc("report_member", { p_item: c.id, p_offer: null, p_reason: r }); tell(error ? plain(error) : "Thanks. The site owner will look at it.", !!error); })]),
-      ...(admin ? [act("Remove Listing", () => run1("admin_remove_listing", { p_item: c.id }, "Take this card off the Market? It stays in the member's collection."))] : []),
+      ...(admin ? [act("Remove Listing", () => run1("admin_remove_listing", { p_item: c.id }, "Take this card off the Market? It stays in the member's cards."))] : []),
       ...(admin && !c.mine ? [act("Block Seller", () => run1("admin_block", { p_user: null, p_item: c.id, p_block: true }, "Block this member from the Market? All their listings come down and their open offers close."))] : [])));
   $("cardDlg").showModal();
 }
@@ -1688,9 +1688,11 @@ $("auth").onsubmit = async (e) => {
     if (mode === "join") r = await sb.auth.signUp({ email, password, options: { emailRedirectTo: back, data: { agreed_fee: false, data_sharing: document.querySelector("[name=data]:checked").value } } });
     if (mode === "forgot") r = await sb.auth.resetPasswordForEmail(email, { redirectTo: back });
     if (mode === "reset") r = await sb.auth.updateUser({ password });
+    if (r.error && mode === "forgot") { $("go").hidden = true; return note("We couldn't email that address a reset link. Write to cardnicheapp@gmail.com from the email you joined with and we'll get you back in.", true); }
+    if (r.error && mode === "join" && (r.error.status >= 500 || r.error.code === "unexpected_failure")) return note("Something went wrong on our side. Please try again, or write to cardnicheapp@gmail.com.", true);
     if (r.error) return note(r.error.code === "invalid_credentials" ? "That email and password don't match a Card Niche account. Use the eye to check your password, or choose Forgot password." : r.error.message, true);
     if (mode === "join" && !r.data.session) { $("go").hidden = true; return note("Check your email and click the link to finish joining. Then come back and log in."); }
-    if (mode === "forgot") { $("go").hidden = true; return note("If that email has an account, a reset link is on its way."); }
+    if (mode === "forgot") { $("go").hidden = true; return note("If that email has an account, a reset link is on its way. Nothing after a few minutes? Check spam, or write to cardnicheapp@gmail.com from the email you joined with."); }
     $("dlg").close();
   } catch { note("We couldn't connect. Please try again.", true); }
   finally { $("go").disabled = false; }
