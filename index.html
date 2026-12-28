@@ -331,8 +331,6 @@ nav .text[aria-current=page]{border-color:var(--teal)}
 #landing svg{display:none}
 #landing h2{font-size:1.25rem;font-weight:700;margin:0 0 6px}
 #landing>p{max-width:640px;margin:0 0 20px}
-#tryRow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}#tryRow span{color:var(--soft)}
-#tryRow .btn{border-color:#2c8d84;color:var(--teal);white-space:normal;text-align:left}
 #showSec{margin-top:36px}#showSec .note{margin:12px 0 0;font-size:.92rem}
 #showCards{display:grid;grid-template-columns:repeat(3,minmax(0,220px));gap:16px;margin-top:14px}
 #showCards button{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;text-align:left;color:var(--ink);font:inherit;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
@@ -381,7 +379,6 @@ nav .text[aria-current=page]{border-color:var(--teal)}
   <div id="landing" hidden>
     <h1>Look up any trading card. <span class="pop">Keep track of every one you own.</span></h1>
     <p>Type a name or snap a photo to see what a card sells for and where to buy it. Save yours, and never forget which box it's in.</p>
-    <div id="tryRow"><span>Try one:</span><button type="button" class="btn try">dark charizard</button><button type="button" class="btn try">mewtwo ex</button><button type="button" class="btn try">lightning bolt magic 2010</button></div>
     <section id="showSec" hidden><h2>Real prices, right now</h2><div id="showCards"></div><p class="note">Market prices for ungraded cards. Tap one to see more.</p></section>
     <div id="perks">
       <div><h2>One search, every place</h2><p>Sports cards, Pokémon, Magic and Yu-Gi-Oh. See prices here, with links straight to the card on eBay, Mercari, TCGplayer and more.</p></div>
@@ -617,6 +614,6 @@ nav .text[aria-current=page]{border-color:var(--teal)}
   </form>
 </dialog>
 <script src="supabase.js"></script>
-<script src="app.js?v=c2d4be18"></script>
+<script src="app.js?v=d5a7f7ff"></script>
 </body>
 </html>

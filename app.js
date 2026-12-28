@@ -1731,6 +1731,5 @@ function showPass(on) {
 $("eye").onclick = () => { showPass($("pass").type === "password"); $("pass").focus(); };
 $("dlg").addEventListener("close", () => { if ($("dlg").open) return; showPass(false); $("pass").value = ""; }); // can arrive late, after the box was opened again
 $("landJoin").onclick = () => openDlg("join");
-for (const b of document.querySelectorAll("#tryRow .try")) b.onclick = () => { snap = null; openReport(b.textContent, null); };
 $("landLogin").onclick = () => openDlg("login");
 showPage(null);
